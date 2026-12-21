@@ -1,7 +1,8 @@
 # Copyright 2026 The GWIO Authors
 # SPDX-License-Identifier: Apache-2.0
 
-r"""The real part of the dilogarithm on the real line, in NumPy alone.
+r"""The dilogarithm in NumPy alone: its real part on the real line, and the function over
+the complex plane.
 
 The prior uniform, isotropic spins induce on :math:`\chi_{\rm eff}` is written with
 :math:`\mathrm{Li}_2`, and that is the one special function the package needs; SciPy
@@ -65,3 +66,62 @@ def dilog(x: np.ndarray) -> np.ndarray:
             default=np.nan,
         )
     return result
+
+
+def _bernoulli_coefficients(terms: int) -> tuple[float, ...]:
+    r""":math:`B_{2k} / (2k+1)!` for :math:`k = 1, \dots,` ``terms``."""
+    from fractions import Fraction
+
+    bernoulli = [Fraction(1)]
+    for m in range(1, 2 * terms + 1):
+        total = sum(
+            (Fraction(math.comb(m + 1, j)) * bernoulli[j] for j in range(m)),
+            Fraction(0),
+        )
+        bernoulli.append(-total / (m + 1))
+    return tuple(
+        float(bernoulli[2 * k] / math.factorial(2 * k + 1)) for k in range(1, terms + 1)
+    )
+
+
+# |u| is at most 1.26 after the mappings, against a radius of convergence of 2 pi.
+_BERNOULLI = _bernoulli_coefficients(12)
+
+
+def dilog_complex(z: np.ndarray) -> np.ndarray:
+    r""":math:`\mathrm{Li}_2(z)` for complex ``z``, elementwise, on the principal branch.
+
+    The cut is the real axis above one, where the value is the limit from the side the
+    sign of the imaginary zero names, as ``numpy.log`` has it. Every argument is carried
+    by inversion or reflection to where :math:`u = -\log(1 - z)` is small, and there
+
+    .. math::
+
+        \mathrm{Li}_2(z) = u - \frac{u^2}{4}
+            + \sum_{k \ge 1} \frac{B_{2k}}{(2k+1)!}\,u^{2k+1},
+
+    which converges to machine precision in the twelve terms kept.
+    """
+    z = np.asarray(z, dtype=np.complex128)
+    real, norm = z.real, z.real**2 + z.imag**2
+    with np.errstate(all="ignore"):
+        inside = (real <= 0.5) & (norm <= 1.0)
+        reflect = (real > 0.5) & (norm <= 2.0 * real)
+        # Reflection, Li2(z) = -Li2(1 - z) + zeta(2) - log(z) log(1 - z), near one,
+        # and inversion, Li2(z) = -Li2(1/z) - zeta(2) - log(-z)^2 / 2, far out. One
+        # logarithm gives u and a second the remainder, whichever case applies.
+        u = -np.log(np.where(inside, 1.0 - z, np.where(reflect, z, 1.0 - 1.0 / z)))
+        other = np.log(np.where(reflect, 1.0 - z, -z))
+        rest = np.where(
+            inside,
+            0.0,
+            np.where(reflect, u * other + _ZETA2, -0.5 * other * other - _ZETA2),
+        )
+        u2 = u * u
+        total = np.zeros_like(u)
+        for coefficient in reversed(_BERNOULLI):
+            total = u2 * (coefficient + total)
+        series = u * (1.0 + total) - 0.25 * u2
+        result = np.where(inside, series, rest - series)
+    result = np.where(z == 1.0, _ZETA2, result)
+    return np.where(z == 0.0, 0.0, result)

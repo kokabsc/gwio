@@ -157,7 +157,7 @@ def write_gwtc_event(
     spins. Samples that *are* the prior are what a prior evaluation can be checked
     against. The table carries the columns a release does -- both mass frames, the
     mass ratio, the chirp masses, the distance and the redshift, the spin magnitudes
-    and tilts, ``chi_eff`` -- and a ``log_prior`` column of the density over
+    and tilts, ``chi_eff``, ``chi_p`` -- and a ``log_prior`` column of the density over
     :math:`(m_1^{\rm det}, m_2^{\rm det}, d_L)`.
 
     Parameters
@@ -205,6 +205,10 @@ def write_gwtc_event(
         "cos_tilt_1": cos1,
         "cos_tilt_2": cos2,
         "chi_eff": (a1 * cos1 + q * a2 * cos2) / (1.0 + q),
+        "chi_p": np.maximum(
+            a1 * np.sqrt(1.0 - cos1**2),
+            q * (3.0 + 4.0 * q) / (4.0 + 3.0 * q) * a2 * np.sqrt(1.0 - cos2**2),
+        ),
         "log_prior": 2.0 * np.log(d_l),
     }
     path = Path(path)

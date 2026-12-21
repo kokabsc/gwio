@@ -10,6 +10,7 @@ density is wanted, the logarithm of the factor that carries it onto the paramete
 for.
 """
 
+import functools
 import math
 from collections.abc import Callable, Sequence
 from typing import NamedTuple
@@ -24,11 +25,17 @@ from ._coordinates import (
     chirp_mass_jacobian,
     DENSITY_NAMES,
     DISTANCE_NAMES,
+    linear_names,
+    LOG_MASSES,
     mass_pair,
     names_of,
     SPINS,
 )
-from ._spins import aligned_spin_prior, chi_effective_prior
+from ._spins import (
+    aligned_spin_prior,
+    chi_effective_chi_p_prior,
+    chi_effective_prior,
+)
 
 
 #: The coordinates a campaign's draw density is stated over.
@@ -71,10 +78,14 @@ def derive_injections(
     :math:`m_1`, the pair :math:`(\mathcal{M}, q)` by :math:`J(q)\,m_1`, and the
     luminosity distance divides it by :math:`\mathrm{d}d_L/\mathrm{d}z`.
 
+    A logarithmic component mass, ``log_mass_1_source`` and its like, is the mass's
+    logarithm, and multiplies the density by the mass.
+
     The spins are where an assumption enters, and each use of it is recorded in
     ``notes``. Magnitude and tilt are a change of variables from the Cartesian
     components, :math:`2\pi a^2` per spin with the azimuth integrated out. The
-    aligned component and :math:`\chi_{\rm eff}` are marginals: the draws' spin
+    aligned component, :math:`\chi_{\rm eff}` and the pair
+    :math:`(\chi_{\rm eff}, \chi_p)` are marginals: the draws' spin
     density is taken to be uniform in magnitude up to ``spin_amax`` and isotropic,
     divided out, and replaced by the closed-form marginal. A spin that is not asked
     for at all is integrated out under the same assumption, so that a density over
@@ -101,7 +112,8 @@ def derive_injections(
         If the masses are not a supported pair, both distance coordinates are asked
         for, or the spin parameters cannot sit beside one another.
     """
-    names = names_of(parameters)
+    asked = names_of(parameters)
+    names = linear_names(asked)
     values: dict[str, np.ndarray] = {}
     notes: list[str] = []
     log_jacobian: np.ndarray | float = 0.0
@@ -166,6 +178,19 @@ def derive_injections(
             q = native(P.SECONDARY_MASS_SOURCE) / native(P.PRIMARY_MASS_SOURCE)
             chi_eff = (a1 * cos1 + q * a2 * cos2) / (1.0 + q)
             values[P.EFFECTIVE_SPIN] = chi_eff
+            has_p = P.PRECESSING_SPIN in names
+            marginal = functools.partial(chi_effective_prior, chi_eff, q, spin_amax)
+            if has_p:
+                # The in-plane spins, the secondary's weighted as chi_p weights it.
+                in_plane_1 = a1 * np.sqrt(np.clip(1.0 - cos1 * cos1, 0.0, None))
+                in_plane_2 = a2 * np.sqrt(np.clip(1.0 - cos2 * cos2, 0.0, None))
+                chi_p = np.maximum(
+                    in_plane_1, q * (3.0 + 4.0 * q) / (4.0 + 3.0 * q) * in_plane_2
+                )
+                values[P.PRECESSING_SPIN] = chi_p
+                marginal = functools.partial(
+                    chi_effective_chi_p_prior, chi_eff, chi_p, q, spin_amax
+                )
             if with_density:
                 # Cartesian -> (a, cos tilt) for both spins, the uniform-isotropic
                 # density divided out, and the closed-form marginal multiplied in.
@@ -173,11 +198,14 @@ def derive_injections(
                     log_jacobian
                     + 2.0 * (math.log(2.0 * math.pi) - log_uniform_isotropic)
                     + 2.0 * (np.log(a1) + np.log(a2))
-                    + np.log(chi_effective_prior(chi_eff, q, spin_amax))
+                    + np.log(marginal())
                 )
                 notes.append(
-                    f"'{P.EFFECTIVE_SPIN}' density is the marginal p(chi_eff | q):"
-                    f" {assumed}"
+                    f"'{P.EFFECTIVE_SPIN}' and '{P.PRECESSING_SPIN}' density is the"
+                    f" marginal p(chi_eff, chi_p | q): {assumed}"
+                    if has_p
+                    else f"'{P.EFFECTIVE_SPIN}' density is the marginal"
+                    f" p(chi_eff | q): {assumed}"
                 )
         for index, spin in enumerate(SPINS):
             wanted_cartesian = [name for name in spin.cartesian if name in names]
@@ -247,10 +275,16 @@ def derive_injections(
 
     columns = [values[name] if name in values else native(name) for name in names]
     samples = np.stack([np.asarray(c, dtype=np.float64) for c in columns], axis=-1)
+    logged = [index for index, name in enumerate(asked) if name in LOG_MASSES]
+    if logged:
+        with np.errstate(divide="ignore", invalid="ignore"):
+            samples[:, logged] = np.log(samples[:, logged])
+        # Over log m the density is m times what it is over m.
+        log_jacobian = log_jacobian + samples[:, logged].sum(axis=1)
     if not with_density:
         return DerivedInjections(samples, None, (), tuple(notes))
     log_jacobian = np.broadcast_to(
         np.asarray(log_jacobian, dtype=np.float64), samples.shape[:1]
     ).copy()
-    over = tuple(name for name in names if name in DENSITY_NAMES)
+    over = tuple(name for name in asked if name in DENSITY_NAMES)
     return DerivedInjections(samples, log_jacobian, over, tuple(notes))

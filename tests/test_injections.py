@@ -191,6 +191,21 @@ def test_derived_parameters_match_their_definitions(injection_file):
         chirp["chi_eff"],
         (_raw(injection_file, "spin1z") + q * _raw(injection_file, "spin2z")) / (1 + q),
     )
+    s2 = np.stack([_raw(injection_file, f"spin2{a}") for a in "xyz"])
+    logged = LVKInjectionLoader(
+        file=injection_file,
+        parameters=["log_mass_1_source", "log_mass_2_source", "chi_eff", "chi_p"],
+        detection=None,
+    ).load()
+    np.testing.assert_allclose(logged["log_mass_1_source"], np.log(m1))
+    np.testing.assert_allclose(logged["log_mass_2_source"], np.log(m2))
+    np.testing.assert_allclose(
+        logged["chi_p"],
+        np.maximum(
+            np.hypot(s1[0], s1[1]),
+            q * (3 + 4 * q) / (4 + 3 * q) * np.hypot(s2[0], s2[1]),
+        ),
+    )
 
 
 def test_native_draw_prior_is_the_file_s_density(injection_file):
@@ -256,6 +271,23 @@ VOLUME_CASES = {
         "mass_ratio": (0.5, 0.8),
         "redshift": (0.2, 0.8),
         "chi_eff": (-0.2, 0.3),
+    },
+    "effective and precessing spin": {
+        "mass_1_source": (30, 60),
+        "mass_ratio": (0.5, 0.8),
+        "redshift": (0.2, 0.8),
+        "chi_eff": (-0.2, 0.3),
+        "chi_p": (0.2, 0.7),
+    },
+    "logarithmic primary mass": {
+        "log_mass_1_source": (3.4, 4.1),
+        "mass_ratio": (0.5, 0.8),
+        "redshift": (0.2, 0.8),
+    },
+    "logarithmic detector components": {
+        "log_mass_1": (4.1, 4.4),
+        "log_mass_2": (3.4, 3.8),
+        "redshift": (0.3, 0.5),
     },
 }
 
@@ -379,8 +411,10 @@ def test_density_needs_parameters_it_is_defined_over(injection_file):
         load(["mass_1_source", "redshift"])
     with pytest.raises(ConfigurationError, match="no closed form"):
         load(NATIVE + ["spin_1z"])
-    with pytest.raises(ConfigurationError, match="not implemented"):
-        load(NATIVE + ["chi_p"])
+    with pytest.raises(ConfigurationError, match="jointly with 'chi_eff' only"):
+        load(["mass_1_source", "mass_ratio", "redshift", "chi_p"])
+    with pytest.raises(ConfigurationError, match="one mass twice"):
+        load(["mass_1_source", "log_mass_1_source", "mass_ratio", "redshift"])
     # Without a density, a single mass is just a column.
     alone = LVKInjectionLoader(file=injection_file, parameters=["redshift"]).load()
     assert alone.samples.shape[1] == 1

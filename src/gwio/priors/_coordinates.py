@@ -14,6 +14,11 @@ source frame and in the detector frame. Everything is done through
 determinant of :math:`(m_1, m_2) \to (\mathcal{M}, q)` is :math:`J\,m_1`, that of
 :math:`(m_1, m_2) \to (m_1, q)` is :math:`m_1`. Detector-frame masses are source-frame
 ones times :math:`1+z`.
+
+A component mass may be asked for as its logarithm, ``log_mass_1_source`` for
+``mass_1_source``. Everything is worked out over the mass itself and carried over at the
+end: the value is the logarithm, and a density gains the factor :math:`m`, since
+:math:`\mathrm{d}m = m\,\mathrm{d}\log m`.
 """
 
 from collections.abc import Sequence
@@ -48,6 +53,14 @@ _PAIRS: tuple[MassPair, ...] = (
 MASS_NAMES: frozenset[str] = frozenset(
     str(name) for pair in _PAIRS for name in (pair.first, pair.second)
 )
+
+#: A logarithmic mass, and the mass it is the natural logarithm of.
+LOG_MASSES: dict[str, str] = {
+    str(P.LOG_PRIMARY_MASS_SOURCE): str(P.PRIMARY_MASS_SOURCE),
+    str(P.LOG_SECONDARY_MASS_SOURCE): str(P.SECONDARY_MASS_SOURCE),
+    str(P.LOG_PRIMARY_MASS_DETECTED): str(P.PRIMARY_MASS_DETECTED),
+    str(P.LOG_SECONDARY_MASS_DETECTED): str(P.SECONDARY_MASS_DETECTED),
+}
 DISTANCE_NAMES: frozenset[str] = frozenset({P.REDSHIFT, P.LUMINOSITY_DISTANCE})
 
 
@@ -83,7 +96,9 @@ COMPONENT_SPINS: frozenset[str] = CARTESIAN_SPINS | frozenset(
 SPIN_NAMES: frozenset[str] = COMPONENT_SPINS | {P.EFFECTIVE_SPIN, P.PRECESSING_SPIN}
 
 #: Every parameter a density is carried over: the rest are plain columns.
-DENSITY_NAMES: frozenset[str] = MASS_NAMES | DISTANCE_NAMES | SPIN_NAMES
+DENSITY_NAMES: frozenset[str] = (
+    MASS_NAMES | frozenset(LOG_MASSES) | DISTANCE_NAMES | SPIN_NAMES
+)
 
 
 def names_of(parameters: Sequence[str]) -> tuple[str, ...]:
@@ -93,6 +108,25 @@ def names_of(parameters: Sequence[str]) -> tuple[str, ...]:
             f"parameters is a sequence of names, and '{parameters}' is one name"
         )
     return tuple(str(name) for name in parameters)
+
+
+def linear_names(parameters: Sequence[str]) -> tuple[str, ...]:
+    """The parameters with every logarithmic mass replaced by the mass itself.
+
+    Raises
+    ------
+    ConfigurationError
+        If a mass is asked for both as itself and as its logarithm.
+    """
+    names = names_of(parameters)
+    linear = tuple(LOG_MASSES.get(name, name) for name in names)
+    for name in names:
+        if name in LOG_MASSES and LOG_MASSES[name] in names:
+            raise ConfigurationError(
+                f"'{name}' is the logarithm of '{LOG_MASSES[name]}', so the"
+                " parameters name one mass twice; ask for one of them"
+            )
+    return linear
 
 
 def mass_pair(parameters: Sequence[str]) -> MassPair | None:
@@ -124,25 +158,32 @@ def chirp_mass_jacobian(q: np.ndarray) -> np.ndarray:
 def check_spin_names(names: tuple[str, ...]) -> bool:
     """Whether the effective spin is among ``names``, refusing what cannot be done.
 
+    The precessing spin is allowed beside the effective spin only: the density
+    isotropic spins induce is known in closed form for the pair, and not for
+    :math:`\\chi_p` alone.
+
     Raises
     ------
     ConfigurationError
-        For the precessing spin, whose induced density is not implemented, or for an
-        effective spin beside the component spins it is a function of.
+        For the precessing spin without the effective spin, or for either beside the
+        component spins they are functions of.
     """
-    if P.PRECESSING_SPIN in names:
-        raise ConfigurationError(
-            f"the density isotropic spins induce on '{P.PRECESSING_SPIN}' is not"
-            " implemented; state the prior through a `column`, or leave the"
-            " parameter out"
-        )
     has_eff = P.EFFECTIVE_SPIN in names
+    if P.PRECESSING_SPIN in names and not has_eff:
+        raise ConfigurationError(
+            f"the density isotropic spins induce on '{P.PRECESSING_SPIN}' is"
+            f" implemented jointly with '{P.EFFECTIVE_SPIN}' only; ask for both, state"
+            " the prior through a `column`, or leave the parameter out"
+        )
     if has_eff:
+        effective = [
+            str(name) for name in (P.EFFECTIVE_SPIN, P.PRECESSING_SPIN) if name in names
+        ]
         components = sorted(set(names) & COMPONENT_SPINS)
         if components:
             raise ConfigurationError(
-                f"'{P.EFFECTIVE_SPIN}' is a function of the component spins, so a"
-                f" density is over it or over {components}, not both"
+                f"{effective} are functions of the component spins, so a density is"
+                f" over them or over {components}, not both"
             )
     for spin in SPINS:
         if spin.aligned in names and (

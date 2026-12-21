@@ -30,7 +30,11 @@ How a prior is stated, and the functions that evaluate one and carry a density b
 
 .. autofunction:: chi_effective_prior
 
+.. autofunction:: chi_effective_chi_p_prior
+
 .. autofunction:: dilog
+
+.. autofunction:: dilog_complex
 
 .. autofunction:: mass_pair
 

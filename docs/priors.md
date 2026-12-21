@@ -100,15 +100,23 @@ parameters to be ones it can be written over. What cannot be done is refused wit
 
 | Factor | Parameters it is defined over |
 |---|---|
-| `mass` | one of the pairs `(mass_1, mass_2)`, `(mass_1, mass_ratio)`, `(chirp_mass, mass_ratio)`, or the same in the source frame: `(mass_1_source, mass_2_source)`, `(mass_1_source, mass_ratio)`, `(chirp_mass_source, mass_ratio)`. A source-frame pair also needs `redshift` or `luminosity_distance`. |
+| `mass` | one of the pairs `(mass_1, mass_2)`, `(mass_1, mass_ratio)`, `(chirp_mass, mass_ratio)`, or the same in the source frame: `(mass_1_source, mass_2_source)`, `(mass_1_source, mass_ratio)`, `(chirp_mass_source, mass_ratio)`. A source-frame pair also needs `redshift` or `luminosity_distance`. A component mass may be given as its logarithm: `log_mass_1`, `log_mass_2`, `log_mass_1_source`, `log_mass_2_source`. |
 | `distance` | `redshift` or `luminosity_distance`, not both |
-| `spin` | per spin, `(a_i, cos_tilt_i)`, either alone, or the aligned component `chi_i`; or `chi_eff` for both spins together, which is conditional on the mass ratio and so needs a mass pair. A spin with no parameter loaded contributes nothing. |
+| `spin` | per spin, `(a_i, cos_tilt_i)`, either alone, or the aligned component `chi_i`; or `chi_eff`, alone or with `chi_p`, for both spins together, which is conditional on the mass ratio and so needs a mass pair. A spin with no parameter loaded contributes nothing. |
 
-The densities induced on `chi_i` and `chi_eff` are marginals, not changes of
-variables, and their closed forms are
-{py:func}`~gwio.priors.aligned_spin_prior` and
-{py:func}`~gwio.priors.chi_effective_prior`. `chi_p` is not implemented; state its
-prior through a `column`.
+The densities induced on `chi_i`, `chi_eff` and the pair `(chi_eff, chi_p)` are
+marginals, not changes of variables, and their closed forms are
+{py:func}`~gwio.priors.aligned_spin_prior`,
+{py:func}`~gwio.priors.chi_effective_prior` and
+{py:func}`~gwio.priors.chi_effective_chi_p_prior`. `chi_p` is
+$\max\!\big(a_1\sin\theta_1,\; q\,\tfrac{3+4q}{4+3q}\,a_2\sin\theta_2\big)$, and its
+density is implemented jointly with `chi_eff` only; for `chi_p` alone, state the prior
+through a `column`.
+
+A logarithmic mass is the natural logarithm of the mass, and a density over it is the
+density over the mass times the mass, since $\mathrm{d}m = m\,\mathrm{d}\log m$. This
+is applied on the named route. A prior stated as `flat` or read from a `column` is taken
+as it is stated, over the parameters as they are named.
 
 ### Per-event priors
 

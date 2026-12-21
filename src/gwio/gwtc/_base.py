@@ -14,7 +14,7 @@ import numpy as np
 from .._log import logger
 from ..errors import ConfigurationError
 from ..loader import Loader
-from ..priors import log_pe_prior, PriorConfig
+from ..priors import linear_names, LOG_MASSES, log_pe_prior, PriorConfig
 from ..tables import finite_rows, resolve_columns, stack_columns, Table
 from ._config import CatalogConfig
 from ._data import Catalog, EventPosterior
@@ -101,8 +101,15 @@ class CatalogLoader(Loader[ConfigT, Catalog], Generic[ConfigT]):
         override = config.events.get(name)
         with self.open_event(name, override.dataset if override else None) as table:
             where = table.where
-            resolved = resolve_columns(table, config.columns, config.parameters)
-            columns = {name: table.read(column) for name, column in resolved.items()}
+            # A logarithmic mass is read from the mass's own column.
+            asked = tuple(str(name) for name in config.parameters)
+            resolved = resolve_columns(table, config.columns, linear_names(asked))
+            columns = {}
+            for parameter, column in zip(asked, resolved.values(), strict=True):
+                columns[parameter] = table.read(column)
+                if parameter in LOG_MASSES:
+                    with np.errstate(divide="ignore", invalid="ignore"):
+                        columns[parameter] = np.log(columns[parameter])
             samples = stack_columns(columns, where)
             prior_column = (
                 table.read(prior.column)
