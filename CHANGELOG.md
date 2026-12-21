@@ -5,7 +5,7 @@ All notable changes to this project are recorded in this file. The layout follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html); before 1.0, a minor
 release may break the API.
 
-## 0.1.0 - Unreleased
+## 0.1.0 - 2026-12-21
 
 The first release.
 
