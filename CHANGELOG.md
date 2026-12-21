@@ -29,8 +29,8 @@ The first release.
 - `prior_handling`: `"attach"` returns `log_prior` beside the unchanged samples;
   `"resample"` redraws them with the prior divided out and marks the event.
 - `draw_prior`: the draw density of an injection set, as `InjectionSet.log_draw_prior`.
-- The `Parameters` vocabulary of masses, distances and spins in the detector and
-  source frames; any other name is read as the column of that name.
+- The `Parameters` vocabulary: masses in the detector and source frames, distances
+  and spins; any other name is read as the column of that name.
 - Logarithmic component masses: `log_mass_1`, `log_mass_2` and their `_source` forms.
 - The effective spins `chi_eff` and `chi_p`, with closed-form priors for `chi_eff` and
   for the pair `(chi_eff, chi_p)`; a prior over `chi_p` alone is not implemented.
