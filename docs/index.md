@@ -47,6 +47,8 @@ print(injections.samples.shape, catalog["GW150914"].samples.shape)
 - [Extending the loaders](extending.md): the architecture, a custom injection loader,
   a custom catalogue loader, and registering them.
 - [Design notes](design.md): why the package is laid out as it is.
+- [Development](development.md): working on gwio itself, from the tests and the hooks
+  to a release.
 - The API Reference, the last group of the navigation: one page a module, the
   docstrings as they are written.
 
@@ -73,6 +75,7 @@ configuration
 priors
 extending
 design
+development
 ```
 
 ```{toctree}
