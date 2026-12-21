@@ -4,10 +4,10 @@
 r"""The parameter-estimation prior, evaluated over the parameters being loaded.
 
 The standard PE prior is flat in detector-frame component masses, Euclidean in
-luminosity distance and uniform-isotropic in the spins. A population is written in
-other coordinates, so the prior density *over those coordinates* is the stated prior
-times the Jacobian of the change of variables. Everything here returns the logarithm
-of that density, up to a constant.
+luminosity distance and uniform-isotropic in the spins. A population is written in other
+coordinates, so the prior density *over those coordinates* is the stated prior times the
+Jacobian of the change of variables. Everything here returns the logarithm of that
+density, up to a constant.
 """
 
 import math
@@ -21,17 +21,25 @@ from ..parameters import Parameters as P
 from ._config import DistancePrior, MassPrior, PriorConfig
 from ._coordinates import (
     CARTESIAN_SPINS,
-    SPINS,
-    MassPair,
     check_spin_names,
     chirp_mass_jacobian,
     mass_pair,
+    MassPair,
     names_of,
+    SPINS,
 )
 from ._spins import aligned_spin_prior, chi_effective_prior
 
 
 Getter = Callable[[str], np.ndarray | None]
+
+
+def _need(get: Getter, name: str) -> np.ndarray:
+    """A parameter the caller has already found among the names."""
+    values = get(name)
+    if values is None:
+        raise ConfigurationError(f"'{name}' is not among the parameters")
+    return values
 
 
 def _redshift(get: Getter, cosmology: Cosmology, why: str) -> np.ndarray:
@@ -51,14 +59,14 @@ def _redshift(get: Getter, cosmology: Cosmology, why: str) -> np.ndarray:
 def _flat_detector_components(
     pair: MassPair, get: Getter, cosmology: Cosmology
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray | None]:
-    r""":math:`\log|\partial(m_1^{\rm det}, m_2^{\rm det})/\partial(\text{pair})|`,
-    with the detector-frame primary, the mass ratio and, for a source-frame pair,
+    r""":math:`\log|\partial(m_1^{\rm det}, m_2^{\rm det})/\partial(\text{pair})|`, with
+    the detector-frame primary, the mass ratio and, for a source-frame pair,
     :math:`\log(1+z)`.
     """
     log1pz = None
     if pair.frame == "source":
         log1pz = np.log1p(_redshift(get, cosmology, "a source-frame mass pair"))
-    first, second = get(pair.first), get(pair.second)
+    first, second = _need(get, pair.first), _need(get, pair.second)
     if pair.kind == "components":
         m1, q = first, second / first
         log_det = np.zeros_like(m1)
@@ -105,11 +113,6 @@ def _log_distance_prior(
     prior: DistancePrior, get: Getter, cosmology: Cosmology
 ) -> np.ndarray:
     z, d_l = get(P.REDSHIFT), get(P.LUMINOSITY_DISTANCE)
-    if z is None and d_l is None:
-        raise ConfigurationError(
-            f"a distance prior of '{prior}' is configured and neither"
-            f" '{P.REDSHIFT}' nor '{P.LUMINOSITY_DISTANCE}' is among the parameters"
-        )
     if z is not None and d_l is not None:
         raise ConfigurationError(
             "the redshift and the luminosity distance are one coordinate written two"
@@ -120,15 +123,21 @@ def _log_distance_prior(
             # p(d_L) ~ d_L^2, and over the redshift that is times dd_L/dz.
             if d_l is not None:
                 return 2.0 * np.log(d_l)
-            return 2.0 * np.log(cosmology.luminosity_distance(z)) + np.log(
-                cosmology.dDLdz(z)
-            )
+            if z is not None:
+                return 2.0 * np.log(cosmology.luminosity_distance(z)) + np.log(
+                    cosmology.dDLdz(z)
+                )
         # Uniform in comoving volume and source-frame time: dV_c/dz / (1+z) over the
         # redshift, and over the distance that is divided by dd_L/dz.
-        if z is None:
+        elif z is not None:
+            return cosmology.log_dVc_dz(z) - np.log1p(z)
+        elif d_l is not None:
             z = cosmology.redshift(d_l)
             return cosmology.log_dVc_dz(z) - np.log1p(z) - np.log(cosmology.dDLdz(z))
-        return cosmology.log_dVc_dz(z) - np.log1p(z)
+    raise ConfigurationError(
+        f"a distance prior of '{prior}' is configured and neither"
+        f" '{P.REDSHIFT}' nor '{P.LUMINOSITY_DISTANCE}' is among the parameters"
+    )
 
 
 def _log_spin_prior(
@@ -148,9 +157,9 @@ def _log_spin_prior(
                     f"the prior on '{P.EFFECTIVE_SPIN}' is conditional on the mass"
                     " ratio, and no mass pair is among the parameters"
                 )
-            first, second = get(pair.first), get(pair.second)
+            first, second = _need(get, pair.first), _need(get, pair.second)
             q = second / first if pair.kind == "components" else second
-            return np.log(chi_effective_prior(get(P.EFFECTIVE_SPIN), q, amax))
+            return np.log(chi_effective_prior(_need(get, P.EFFECTIVE_SPIN), q, amax))
         cartesian = sorted(set(names) & CARTESIAN_SPINS)
         if cartesian:
             raise ConfigurationError(
@@ -170,7 +179,7 @@ def _log_spin_prior(
                 log_prior = log_prior - math.log(amax)
             elif spin.aligned in names:
                 log_prior = log_prior + np.log(
-                    aligned_spin_prior(get(spin.aligned), amax)
+                    aligned_spin_prior(_need(get, spin.aligned), amax)
                 )
         return log_prior
 
@@ -182,8 +191,8 @@ def log_pe_prior(
     *,
     column: Callable[[str], np.ndarray] | None = None,
 ) -> np.ndarray:
-    r"""The log prior density of every sample over ``parameters``, by the route
-    ``prior`` names.
+    r"""The log prior density of every sample over ``parameters``, by the route ``prior``
+    names.
 
     Parameters
     ----------

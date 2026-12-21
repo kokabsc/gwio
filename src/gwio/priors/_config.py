@@ -8,12 +8,12 @@ from typing import Literal, Self
 from pydantic import (
     BaseModel,
     ConfigDict,
-    PositiveFloat,
     field_validator,
     model_validator,
+    PositiveFloat,
 )
 
-from ..cosmology import DEFAULT_COSMOLOGY, available_cosmologies
+from ..cosmology import available_cosmologies, DEFAULT_COSMOLOGY
 
 
 #: The prior the samples were drawn under, in the masses.

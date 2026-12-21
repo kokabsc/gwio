@@ -166,8 +166,8 @@ def test_thinning_is_reproducible_ordered_and_per_event(gwtc_dir, gwtc_pattern):
 
 
 def test_resampling_divides_the_prior_out(tmp_path):
-    """The synthetic posterior is a draw from the PE prior, so with the prior
-    divided out the samples are flat over the parameters loaded.
+    """The synthetic posterior is a draw from the PE prior, so with the prior divided
+    out the samples are flat over the parameters loaded.
     """
     path = write_gwtc_event(tmp_path / "GW150914.h5", n=200_000, seed=3)
     parameters = ["mass_1", "mass_2", "luminosity_distance"]

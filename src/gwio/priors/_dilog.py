@@ -5,9 +5,9 @@ r"""The real part of the dilogarithm on the real line, in NumPy alone.
 
 The prior uniform, isotropic spins induce on :math:`\chi_{\rm eff}` is written with
 :math:`\mathrm{Li}_2`, and that is the one special function the package needs; SciPy
-would be a dependency for the sake of it. Every real argument is carried into
-:math:`[0, 1/2]` by the standard functional equations, where the defining series
-converges to machine precision in sixty terms.
+would be a dependency for the sake of it. Every real argument is carried into :math:`[0,
+1/2]` by the standard functional equations, where the defining series converges to
+machine precision in sixty terms.
 """
 
 import math
@@ -43,9 +43,9 @@ def _unit(x: np.ndarray) -> np.ndarray:
 def dilog(x: np.ndarray) -> np.ndarray:
     r""":math:`\operatorname{Re}\,\mathrm{Li}_2(x)` for real ``x``, elementwise.
 
-    For :math:`x \le 1` the dilogarithm is real and this is it; for :math:`x > 1` it
-    has an imaginary part, :math:`-\pi \log x`, which is dropped. ``nan`` is returned
-    for ``nan``.
+    For :math:`x \le 1` the dilogarithm is real and this is it; for :math:`x > 1` it has
+    an imaginary part, :math:`-\pi \log x`, which is dropped. ``nan`` is returned for
+    ``nan``.
     """
     x = np.asarray(x, dtype=np.float64)
     with np.errstate(all="ignore"):

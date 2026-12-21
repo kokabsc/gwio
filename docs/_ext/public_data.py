@@ -6,11 +6,11 @@
 autodoc lists a class or a function of a module by what it is, and a constant only where
 the module's own source has a ``#:`` comment above it. Two kinds of constant here have
 none there and would be left out: one a subpackage re-exports, whose comment is above it
-in the private module that defines it -- ``gwio.injections.LVK_COLUMNS`` -- and one nobody
-commented, which is listed bare. Before the build reads
-anything, each is entered in what autodoc knows of its module: with the comment it has
-where it is defined, or with nothing said of it, which lists it as any other name
-nothing is said of is listed. The extension is GWFlex's.
+in the private module that defines it -- ``gwio.injections.LVK_COLUMNS`` -- and one
+nobody commented, which is listed bare. Before the build reads anything, each is entered
+in what autodoc knows of its module: with the comment it has where it is defined, or
+with nothing said of it, which lists it as any other name nothing is said of is listed.
+The extension is GWFlex's.
 """
 
 import ast

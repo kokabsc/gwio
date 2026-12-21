@@ -3,11 +3,11 @@
 
 r"""Flat :math:`\Lambda\mathrm{CDM}` distances in NumPy, by name.
 
-A distance prior and a change between the source and detector frames need a
-cosmology, and nothing else here does. This is the smallest one that serves: flat,
-radiation neglected, tabulated once on a grid and interpolated, so that reading a
-catalogue costs no dependency beyond NumPy. A configuration carries a cosmology's
-*name*, which is writable to JSON; :func:`get_cosmology` turns it into the object.
+A distance prior and a change between the source and detector frames need a cosmology,
+and nothing else here does. This is the smallest one that serves: flat, radiation
+neglected, tabulated once on a grid and interpolated, so that reading a catalogue costs
+no dependency beyond NumPy. A configuration carries a cosmology's *name*, which is
+writable to JSON; :func:`get_cosmology` turns it into the object.
 """
 
 import functools

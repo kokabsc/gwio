@@ -3,11 +3,11 @@
 
 r"""Injections in the parameters asked for, and their draw density carried there.
 
-A sensitivity campaign states source-frame component masses, the redshift and
-Cartesian spins -- the *native* coordinates -- and the density it drew from over
-exactly those. :func:`derive_injections` computes any other supported parameter from
-them and, when the density is wanted, the logarithm of the factor that carries it onto
-the parameters asked for.
+A sensitivity campaign states source-frame component masses, the redshift and Cartesian
+spins -- the *native* coordinates -- and the density it drew from over exactly those.
+:func:`derive_injections` computes any other supported parameter from them and, when the
+density is wanted, the logarithm of the factor that carries it onto the parameters asked
+for.
 """
 
 import math
@@ -20,13 +20,13 @@ from ..cosmology import Cosmology
 from ..errors import ConfigurationError
 from ..parameters import Parameters as P
 from ._coordinates import (
-    DENSITY_NAMES,
-    DISTANCE_NAMES,
-    SPINS,
     check_spin_names,
     chirp_mass_jacobian,
+    DENSITY_NAMES,
+    DISTANCE_NAMES,
     mass_pair,
     names_of,
+    SPINS,
 )
 from ._spins import aligned_spin_prior, chi_effective_prior
 

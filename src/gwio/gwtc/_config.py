@@ -12,10 +12,10 @@ from pydantic import (
     BaseModel,
     ConfigDict,
     Field,
-    FilePath,
-    PositiveInt,
     field_validator,
+    FilePath,
     model_validator,
+    PositiveInt,
 )
 
 from ..config import LoaderConfig
@@ -25,8 +25,8 @@ from ..priors import PriorConfig
 class EventOverride(BaseModel):
     """What one event does differently from the rest of its catalogue.
 
-    A field that is not given is not overridden. ``"prior": null`` *is* given: it
-    says this event has no prior evaluated, whatever the catalogue's default.
+    A field that is not given is not overridden. ``"prior": null`` *is* given: it says
+    this event has no prior evaluated, whatever the catalogue's default.
     """
 
     model_config = ConfigDict(extra="forbid", frozen=True)
@@ -41,8 +41,8 @@ class EventOverride(BaseModel):
 class CatalogConfig(LoaderConfig):
     """The settings every catalogue loader shares.
 
-    A concrete loader's configuration subclasses this, adds where its events are,
-    and narrows ``kind``.
+    A concrete loader's configuration subclasses this, adds where its events are, and
+    narrows ``kind``.
     """
 
     #: The column a parameter is read from, or several to try in order; a parameter

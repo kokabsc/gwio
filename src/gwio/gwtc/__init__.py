@@ -5,10 +5,10 @@
 
 from ._base import CatalogLoader as CatalogLoader
 from ._config import (
-    GWTC_DATASETS as GWTC_DATASETS,
-    GWTC_EVENT_NAME_REGEX as GWTC_EVENT_NAME_REGEX,
     CatalogConfig as CatalogConfig,
     EventOverride as EventOverride,
+    GWTC_DATASETS as GWTC_DATASETS,
+    GWTC_EVENT_NAME_REGEX as GWTC_EVENT_NAME_REGEX,
     GWTCConfig as GWTCConfig,
 )
 from ._data import (

@@ -15,8 +15,8 @@ from .._log import logger
 from ..cosmology import get_cosmology
 from ..errors import ConfigurationError, InvalidDataError
 from ..loader import Loader
-from ..priors import NATIVE_PARAMETERS, derive_injections
-from ..tables import Table, finite_rows, resolve_columns
+from ..priors import derive_injections, NATIVE_PARAMETERS
+from ..tables import finite_rows, resolve_columns, Table
 from ._config import InjectionConfig
 from ._data import InjectionSet
 from ._detection import found_injections
@@ -27,8 +27,8 @@ class Campaign:
     """An open injection campaign: its table and the two numbers beside it.
 
     What :meth:`InjectionLoader.open_campaign` yields. Either number may be ``None``
-    where the source does not state it; the configuration's own
-    ``total_generated`` and ``analysis_time_yr`` take precedence over both.
+    where the source does not state it; the configuration's own ``total_generated`` and
+    ``analysis_time_yr`` take precedence over both.
     """
 
     table: Table
@@ -72,8 +72,8 @@ class InjectionLoader(Loader[ConfigT, InjectionSet], Generic[ConfigT]):
         return found_injections(table, self.config.detection)
 
     def native_log_draw_density(self, table: Table) -> tuple[np.ndarray, str]:
-        """The log draw density of every row over the native coordinates, and where
-        it was read from, in words.
+        """The log draw density of every row over the native coordinates, and where it
+        was read from, in words.
 
         Called only when the configuration has a ``draw_prior``. The default reads
         ``draw_prior.column``; ``weights_column`` is applied by the pipeline.
@@ -163,7 +163,7 @@ class InjectionLoader(Loader[ConfigT, InjectionSet], Generic[ConfigT]):
                         f"the draw density of {table.where} has shape"
                         f" {log_draw_prior.shape}, and there is one per injection"
                     )
-                if carried:
+                if derived.log_jacobian is not None:
                     log_draw_prior = log_draw_prior + derived.log_jacobian
                     over = derived.density_parameters
                     notes.extend(derived.notes)

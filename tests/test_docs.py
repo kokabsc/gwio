@@ -1,8 +1,8 @@
 """The documentation's examples run.
 
 Every block fenced as ```` ```python ```` in a page is executed, in order, in one
-namespace per page and in an empty working directory. A block that is illustration
-and not meant to run is written as a ```` ```{code-block} python ```` directive.
+namespace per page and in an empty working directory. A block that is illustration and
+not meant to run is written as a ```` ```{code-block} python ```` directive.
 """
 
 import re

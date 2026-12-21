@@ -49,9 +49,9 @@ from .injections import (
     LVKInjectionLoader as LVKInjectionLoader,
 )
 from .loader import (
-    Loader as Loader,
     available_loaders as available_loaders,
     get_loader_class as get_loader_class,
+    Loader as Loader,
     loader_from_config as loader_from_config,
     loader_from_json as loader_from_json,
     register_loader as register_loader,
@@ -59,9 +59,9 @@ from .loader import (
 from .parameters import Parameters as Parameters
 from .priors import PriorConfig as PriorConfig
 from .tables import (
-    Table as Table,
     hdf5_table as hdf5_table,
     open_hdf5_table as open_hdf5_table,
+    Table as Table,
 )
 
 

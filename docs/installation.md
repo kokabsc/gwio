@@ -36,7 +36,7 @@ uv sync
 ```
 
 `uv sync` creates `.venv`, installs gwio in editable mode with the versions pinned in
-`uv.lock`, and adds the default `dev` group (pytest and ruff). Pick the interpreter
+`uv.lock`, and adds the default `dev` group (pytest, ruff, ty and prek). Pick the interpreter
 with `-p`:
 
 ```bash
@@ -57,7 +57,7 @@ exist in a checkout only and are never installed with the package.
 | Group | What it adds | Used for |
 |---|---|---|
 | `test` | `pytest` | running the test suite |
-| `dev` | `test`, and `ruff` | development; `uv sync` includes it by default |
+| `dev` | `test`, `ruff`, `ty` and `prek` | development; `uv sync` includes it by default |
 | `docs` | `sphinx`, `myst-parser`, the Read the Docs theme | building this site |
 
 ```bash

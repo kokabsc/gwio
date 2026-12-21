@@ -9,23 +9,23 @@ from pydantic import (
     BaseModel,
     ConfigDict,
     Field,
+    field_validator,
     FilePath,
+    model_validator,
     PositiveFloat,
     PositiveInt,
-    field_validator,
-    model_validator,
 )
 
 from ..config import LoaderConfig
-from ..cosmology import DEFAULT_COSMOLOGY, available_cosmologies
+from ..cosmology import available_cosmologies, DEFAULT_COSMOLOGY
 
 
 class DetectionConfig(BaseModel):
     """What "found" means: the thresholds an injection has to clear.
 
     An injection is found if it clears *any* configured criterion, the union the
-    catalogues themselves are assembled under. The thresholds are a choice, and the
-    one the catalogue being analysed was cut at.
+    catalogues themselves are assembled under. The thresholds are a choice, and the one
+    the catalogue being analysed was cut at.
     """
 
     model_config = ConfigDict(extra="forbid", frozen=True)
@@ -61,8 +61,8 @@ class DrawPriorConfig(BaseModel):
     r"""That the density the injections were drawn from is wanted, and over what.
 
     Leaving a loader's ``draw_prior`` unset loads no density at all. Setting it loads
-    the logarithm of the draw density as ``InjectionSet.log_draw_prior``; the
-    injections themselves are never reweighted or resampled.
+    the logarithm of the draw density as ``InjectionSet.log_draw_prior``; the injections
+    themselves are never reweighted or resampled.
     """
 
     model_config = ConfigDict(extra="forbid", frozen=True)

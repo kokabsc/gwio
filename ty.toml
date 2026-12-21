@@ -1,0 +1,11 @@
+[environment]
+python-version = "3.11"
+
+[rules]
+import-not-found = "ignore"
+
+[src]
+include = [
+    "src/gwio",
+]
+respect-ignore-files = true

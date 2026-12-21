@@ -120,8 +120,8 @@ class EventPosterior:
         *,
         rng: np.random.Generator | int | None = None,
     ) -> "EventPosterior":
-        r"""A new event whose samples are drawn from this one's, with replacement,
-        with weights :math:`\propto 1/\pi`.
+        r"""A new event whose samples are drawn from this one's, with replacement, with
+        weights :math:`\propto 1/\pi`.
 
         The result follows the likelihood over ``parameters`` (the posterior under a
         flat prior), has ``reweighted=True`` and ``log_prior`` zero, and records the
@@ -185,9 +185,8 @@ class StackedCatalog(NamedTuple):
 class Catalog:
     """A collection of events over one set of parameters.
 
-    Indexed by position or by event name, and iterated in order. The events keep
-    their own lengths; :meth:`stack` is the explicit step that makes them
-    rectangular.
+    Indexed by position or by event name, and iterated in order. The events keep their
+    own lengths; :meth:`stack` is the explicit step that makes them rectangular.
     """
 
     events: tuple[EventPosterior, ...]

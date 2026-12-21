@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/gwio-logo-on-dark.svg">
+    <img alt="gwio" src="docs/assets/gwio-logo-on-light.svg" width="360">
+  </picture>
+</p>
+
 # gwio
 
 Extensible loaders for gravitational-wave injection campaigns and GWTC posterior
@@ -35,16 +42,30 @@ uv sync
 
 ## Develop
 
+The [`makefile`](makefile) wraps the usual commands; `make` alone lists them.
+
 ```bash
-uv run pytest
+make test
 ```
 
 ```bash
-uv run ruff check
+make typecheck
 ```
 
 ```bash
-uv run --group docs sphinx-build -W --keep-going -b html docs docs/_build/html
+make hooks
+```
+
+```bash
+make docs
+```
+
+`make hooks` runs the [prek](https://prek.j178.dev) hooks of [`prek.toml`](prek.toml)
+on every file: ruff, [ty](https://docs.astral.sh/ty/), docformatter, codespell and the
+rest. To run them on each commit:
+
+```bash
+uv run prek install
 ```
 
 ## Documentation
