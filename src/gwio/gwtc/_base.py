@@ -14,8 +14,8 @@ import numpy as np
 from .._log import logger
 from ..errors import ConfigurationError
 from ..loader import Loader
-from ..priors import PriorConfig, log_pe_prior
-from ..tables import Table, finite_rows, resolve_columns, stack_columns
+from ..priors import log_pe_prior, PriorConfig
+from ..tables import finite_rows, resolve_columns, stack_columns, Table
 from ._config import CatalogConfig
 from ._data import Catalog, EventPosterior
 
@@ -47,8 +47,8 @@ class CatalogLoader(Loader[ConfigT, Catalog], Generic[ConfigT]):
     ) -> AbstractContextManager[Table]:
         """A context manager yielding the table of one event.
 
-        ``dataset`` is the event's override from the configuration's ``events``,
-        or ``None``; a format with no notion of datasets ignores it.
+        ``dataset`` is the event's override from the configuration's ``events``, or
+        ``None``; a format with no notion of datasets ignores it.
         """
 
     def log_prior(
@@ -59,15 +59,15 @@ class CatalogLoader(Loader[ConfigT, Catalog], Generic[ConfigT]):
     ) -> np.ndarray:
         """The log prior density of each sample over the loaded parameters.
 
-        Called only when a prior applies to the event. ``column`` reads a column of
-        the event's table, row-aligned with ``samples``. Override it to evaluate a
-        prior the configuration cannot name.
+        Called only when a prior applies to the event. ``column`` reads a column of the
+        event's table, row-aligned with ``samples``. Override it to evaluate a prior the
+        configuration cannot name.
         """
         return log_pe_prior(prior, samples, self.config.parameters, column=column)
 
     def _rng(self, name: str) -> np.random.Generator:
-        """The generator of one event: the seed and the event's name, so that an
-        event keeps the same samples whatever else is loaded with it.
+        """The generator of one event: the seed and the event's name, so that an event
+        keeps the same samples whatever else is loaded with it.
         """
         return np.random.default_rng([self.config.seed, zlib.crc32(name.encode())])
 
@@ -131,10 +131,19 @@ class CatalogLoader(Loader[ConfigT, Catalog], Generic[ConfigT]):
             keep(
                 np.sort(rng.choice(samples.shape[0], config.max_samples, replace=False))
             )
+
+        def read_prior_column(column: str) -> np.ndarray:
+            if prior_column is None:
+                raise ConfigurationError(
+                    f"'{column}' was not read from {where}: the only column kept"
+                    " beside the samples is the one `prior.column` names"
+                )
+            return prior_column
+
         log_prior: np.ndarray | None = None
         if prior is not None:
             log_prior = np.asarray(
-                self.log_prior(prior, samples, lambda _: prior_column),
+                self.log_prior(prior, samples, read_prior_column),
                 dtype=np.float64,
             )
             rows = finite_rows({"log_prior": log_prior}, config.nonfinite, where)

@@ -57,15 +57,15 @@ ParameterNames = Annotated[
 class LoaderConfig(BaseModel):
     """The validated description of a dataset: where it is and how it is read.
 
-    A configuration is data and holds no reading logic; a
-    :class:`~gwio.Loader` is built from one and does the reading. It is a
-    ``pydantic`` model with unknown fields forbidden, because a misspelled key in a
-    plain dictionary is a default silently taken, while here it is a
-    ``ValidationError`` naming the key. It is frozen, so the configuration a result
-    was loaded under cannot drift from the one that is written down.
+    A configuration is data and holds no reading logic; a :class:`~gwio.Loader` is built
+    from one and does the reading. It is a ``pydantic`` model with unknown fields
+    forbidden, because a misspelled key in a plain dictionary is a default silently
+    taken, while here it is a ``ValidationError`` naming the key. It is frozen, so the
+    configuration a result was loaded under cannot drift from the one that is written
+    down.
 
-    Every concrete configuration declares ``kind`` as a ``Literal`` with a default:
-    the name its loader is registered under and the key a JSON file is dispatched on.
+    Every concrete configuration declares ``kind`` as a ``Literal`` with a default: the
+    name its loader is registered under and the key a JSON file is dispatched on.
     """
 
     model_config = ConfigDict(extra="forbid", frozen=True)

@@ -4,8 +4,8 @@
 """Small synthetic files in the layouts the loaders read.
 
 For trying the package, for its documentation's examples and for its tests, none of
-which should need a download. The numbers are drawn from simple known densities --
-which is what makes them useful to test against -- and are not astrophysical.
+which should need a download. The numbers are drawn from simple known densities -- which
+is what makes them useful to test against -- and are not astrophysical.
 """
 
 import os

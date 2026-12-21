@@ -3,7 +3,7 @@
 
 """The loader of the LVK sensitivity-estimate releases."""
 
-from collections.abc import Iterator, Mapping
+from collections.abc import Generator, Mapping
 from contextlib import contextmanager
 from typing import ClassVar
 
@@ -12,7 +12,7 @@ import numpy as np
 from ..errors import DataError, InvalidDataError
 from ..loader import register_loader
 from ..parameters import Parameters as P
-from ..tables import Table, open_hdf5_table
+from ..tables import open_hdf5_table, Table
 from ._base import Campaign, InjectionLoader
 from ._config import LVKInjectionConfig
 from ._detection import lvk_found_injections
@@ -104,7 +104,7 @@ class LVKInjectionLoader(InjectionLoader[LVKInjectionConfig]):
     default_columns: ClassVar[Mapping[str, str | tuple[str, ...]]] = LVK_COLUMNS
 
     @contextmanager
-    def open_campaign(self) -> Iterator[Campaign]:
+    def open_campaign(self) -> Generator[Campaign, None, None]:
         config = self.config
         with open_hdf5_table(config.file, config.group) as table:
             total = config.total_generated

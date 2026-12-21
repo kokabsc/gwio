@@ -16,10 +16,9 @@ from ..errors import MissingColumnError
 class InjectionSet:
     """The kept injections of a campaign, as NumPy arrays, with the campaign's numbers.
 
-    The injections are the ones that were found and passed the configured cuts; they
-    are never reweighted. ``log_draw_prior`` is information *about* them -- the
-    density they were drawn from -- and is ``None`` unless the configuration asked
-    for it.
+    The injections are the ones that were found and passed the configured cuts; they are
+    never reweighted. ``log_draw_prior`` is information *about* them -- the density they
+    were drawn from -- and is ``None`` unless the configuration asked for it.
     """
 
     #: The names of the columns of ``samples``, in order.

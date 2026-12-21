@@ -3,10 +3,10 @@
 
 """An attribute's description, kept whole when it has a colon in it.
 
-napoleon reads the first line of what is said of an attribute as "type: what it is",
-so a sentence with a colon in it loses its first half to a type nobody wrote. The
-colons of that line are held out of napoleon's sight and put back after it. The hook
-is GWFlex's, from its ``author_sections`` extension.
+napoleon reads the first line of what is said of an attribute as "type: what it is", so
+a sentence with a colon in it loses its first half to a type nobody wrote. The colons of
+that line are held out of napoleon's sight and put back after it. The hook is GWFlex's,
+from its ``author_sections`` extension.
 """
 
 from sphinx.application import Sphinx

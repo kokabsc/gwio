@@ -5,10 +5,10 @@
 
 Pygments' Bash lexer is written for scripts: it knows a keyword, a builtin, a variable
 and a string, and everything else is text. A block of this site is a command line, most
-of which is exactly that everything else -- ``uv sync --group
-docs`` comes out in one colour. This lexer is that one with two things named:
-the command a line begins with, and each flag handed to it. Registered for ``bash``,
-``sh`` and ``shell``, so a block is written as it was. The lexer is GWFlex's.
+of which is exactly that everything else -- ``uv sync --group docs`` comes out in one
+colour. This lexer is that one with two things named: the command a line begins with,
+and each flag handed to it. Registered for ``bash``, ``sh`` and ``shell``, so a block is
+written as it was. The lexer is GWFlex's.
 """
 
 from pygments.lexer import bygroups, inherit

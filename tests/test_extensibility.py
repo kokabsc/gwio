@@ -1,7 +1,7 @@
 """A new loader is a subclass and a decorator, and nothing else is edited."""
 
 import json
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Literal
@@ -21,8 +21,8 @@ from gwio import (
     Loader,
     LoaderConfig,
     PriorConfig,
-    Table,
     register_loader,
+    Table,
 )
 from gwio.loader import _LOADERS
 
@@ -49,7 +49,7 @@ class CsvInjectionLoader(InjectionLoader[CsvInjectionConfig]):
     default_columns = {"mass_1_source": "m1", "mass_2_source": "m2", "redshift": "z"}
 
     @contextmanager
-    def open_campaign(self) -> Iterator[Campaign]:
+    def open_campaign(self) -> Generator[Campaign, None, None]:
         data = np.genfromtxt(
             self.config.file, delimiter=self.config.delimiter, names=True
         )
@@ -99,14 +99,12 @@ def test_registering_makes_a_loader_available_to_json(csv_file, tmp_path):
     assert "csv-injections" not in gwio.available_loaders()
     path = tmp_path / "config.json"
     path.write_text(
-        json.dumps(
-            {
-                "kind": "csv-injections",
-                "file": str(csv_file),
-                "parameters": ["redshift"],
-                "detection": None,
-            }
-        )
+        json.dumps({
+            "kind": "csv-injections",
+            "file": str(csv_file),
+            "parameters": ["redshift"],
+            "detection": None,
+        })
     )
     with pytest.raises(ConfigurationError, match="no loader is registered under kind"):
         gwio.loader_from_json(path)
@@ -138,7 +136,9 @@ class NpzCatalogLoader(CatalogLoader[NpzCatalogConfig]):
             return tuple(sorted({key.split("/")[0] for key in archive.files}))
 
     @contextmanager
-    def open_event(self, name: str, dataset: str | None) -> Iterator[Table]:
+    def open_event(
+        self, name: str, dataset: str | None
+    ) -> Generator[Table, None, None]:
         with np.load(self.config.file) as archive:
             columns = {
                 key.split("/")[1]: archive[key]

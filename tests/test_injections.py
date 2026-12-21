@@ -13,7 +13,7 @@ from gwio import (
     MissingColumnError,
 )
 from gwio.cosmology import get_cosmology
-from gwio.injections import SECONDS_PER_YEAR, ifar_columns
+from gwio.injections import ifar_columns, SECONDS_PER_YEAR
 from gwio.priors import NATIVE_PARAMETERS
 from gwio.synthetic import write_lvk_injections
 
@@ -278,8 +278,8 @@ def big_campaigns(tmp_path_factory):
 @pytest.mark.parametrize("layout", ["o3", "mixture"])
 @pytest.mark.parametrize("case", VOLUME_CASES)
 def test_carried_draw_density_integrates_to_the_volume(big_campaigns, case, layout):
-    """The mean of 1_B / p_draw over all draws is the volume of B: an absolute check
-    of the density, its Jacobians and the spin marginals at once.
+    """The mean of 1_B / p_draw over all draws is the volume of B: an absolute check of
+    the density, its Jacobians and the spin marginals at once.
     """
     box = VOLUME_CASES[case]
     injections = LVKInjectionLoader(

@@ -10,15 +10,15 @@ from ._config import (
     SpinPrior as SpinPrior,
 )
 from ._coordinates import (
-    MassPair as MassPair,
     chirp_mass_jacobian as chirp_mass_jacobian,
     mass_pair as mass_pair,
+    MassPair as MassPair,
 )
 from ._dilog import dilog as dilog
 from ._injections import (
-    NATIVE_PARAMETERS as NATIVE_PARAMETERS,
-    DerivedInjections as DerivedInjections,
     derive_injections as derive_injections,
+    DerivedInjections as DerivedInjections,
+    NATIVE_PARAMETERS as NATIVE_PARAMETERS,
 )
 from ._pe import log_pe_prior as log_pe_prior
 from ._spins import (

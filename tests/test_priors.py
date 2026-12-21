@@ -1,10 +1,9 @@
 """Prior evaluation: closed forms, Jacobians, and Monte Carlo checks.
 
-The Monte Carlo checks rest on one identity: for samples drawn from a density
-``pi`` over coordinates ``theta``, the mean of ``1_B(theta) / pi(theta)`` is the
-volume of the box ``B``, provided ``B`` lies inside the support. With an
-unnormalised density, the ratio of two boxes' estimates is the ratio of their
-volumes.
+The Monte Carlo checks rest on one identity: for samples drawn from a density ``pi``
+over coordinates ``theta``, the mean of ``1_B(theta) / pi(theta)`` is the volume of the
+box ``B``, provided ``B`` lies inside the support. With an unnormalised density, the
+ratio of two boxes' estimates is the ratio of their volumes.
 """
 
 import math

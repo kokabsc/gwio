@@ -62,15 +62,14 @@ def _no_rates(table: Table) -> str:
 
 
 def _any_above(rates: dict[str, np.ndarray], threshold: float) -> np.ndarray:
-    return np.logical_or.reduce([ifar > threshold for ifar in rates.values()])
+    return np.any(np.asarray([ifar > threshold for ifar in rates.values()]), axis=0)
 
 
 def found_injections(
     table: Table, detection: DetectionConfig
 ) -> tuple[np.ndarray, str]:
-    """The format-independent rule: a row is found if a pipeline's inverse
-    false-alarm rate clears ``ifar_threshold_yr``, or ``snr_column`` clears
-    ``snr_threshold``.
+    """The format-independent rule: a row is found if a pipeline's inverse false-alarm
+    rate clears ``ifar_threshold_yr``, or ``snr_column`` clears ``snr_threshold``.
 
     Returns
     -------
@@ -105,7 +104,7 @@ def found_injections(
             )
         masks.append(table.read(detection.snr_column) > detection.snr_threshold)
         criteria.append(f"'{detection.snr_column}' > {detection.snr_threshold:g}")
-    return np.logical_or.reduce(masks), " or ".join(criteria)
+    return np.any(np.asarray(masks), axis=0), " or ".join(criteria)
 
 
 def _runs(table: Table) -> np.ndarray:

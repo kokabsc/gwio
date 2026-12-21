@@ -6,7 +6,7 @@
 import os
 from abc import ABC, abstractmethod
 from collections.abc import Mapping
-from typing import Any, ClassVar, Generic, Self, TypeVar
+from typing import Any, cast, ClassVar, Generic, Self, TypeVar
 
 from .config import LoaderConfig, read_json
 from .errors import ConfigurationError
@@ -55,11 +55,14 @@ class Loader(ABC, Generic[ConfigT, DataT]):
                     f"{type(self).__name__} is configured by"
                     f" {self.config_class.__name__}, not {type(config).__name__}"
                 )
-            self.config: ConfigT = config  # type: ignore[assignment]
+            validated: LoaderConfig = config
         else:
-            self.config = self.config_class.model_validate(  # type: ignore[assignment]
+            validated = self.config_class.model_validate(
                 dict(config) if config is not None else fields
             )
+        # `config_class` is the model `ConfigT` names, which a class variable cannot
+        # say in its annotation.
+        self.config: ConfigT = cast(ConfigT, validated)
 
     def __repr__(self) -> str:
         return f"{type(self).__name__}({self.config!r})"
@@ -82,11 +85,12 @@ class Loader(ABC, Generic[ConfigT, DataT]):
         The file may omit ``kind``, the class being stated by the call; a ``kind``
         naming a different loader is refused by validation.
         """
-        return cls(cls.config_class.from_json(path, **overrides))
+        return cls(cast(ConfigT, cls.config_class.from_json(path, **overrides)))
 
     @abstractmethod
     def load(self) -> DataT:
         """Read the data the configuration describes."""
+        raise NotImplementedError
 
 
 _LOADERS: dict[str, type[Loader[Any, Any]]] = {}

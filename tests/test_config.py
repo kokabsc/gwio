@@ -179,14 +179,12 @@ def test_from_json_overrides_and_conflicts(tmp_path, injection_file):
 def test_json_validation_error_names_the_field(tmp_path, injection_file):
     path = tmp_path / "injections.json"
     path.write_text(
-        json.dumps(
-            {
-                "kind": "lvk-injections",
-                "file": str(injection_file),
-                "parameters": PARAMETERS,
-                "detection": {"ifar_threshold": 1.0},
-            }
-        )
+        json.dumps({
+            "kind": "lvk-injections",
+            "file": str(injection_file),
+            "parameters": PARAMETERS,
+            "detection": {"ifar_threshold": 1.0},
+        })
     )
     with pytest.raises(ValidationError, match="detection.ifar_threshold"):
         gwio.loader_from_json(path)

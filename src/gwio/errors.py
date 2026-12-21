@@ -10,6 +10,14 @@ bad configuration or a bad file is to the code that passed it, and what
 refused by its model and one refused by a loader alike.
 """
 
+__all__ = [
+    "ConfigurationError",
+    "DataError",
+    "GWIOError",
+    "InvalidDataError",
+    "MissingColumnError",
+]
+
 
 class GWIOError(ValueError):
     """Anything this package refuses."""
@@ -24,8 +32,8 @@ class ConfigurationError(GWIOError):
 
 class DataError(GWIOError):
     """A file that cannot be read as what the configuration says it is: not HDF5, no
-    table at any of the paths named, a campaign that does not state how many
-    injections were drawn.
+    table at any of the paths named, a campaign that does not state how many injections
+    were drawn.
     """
 
 

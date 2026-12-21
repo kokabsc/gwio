@@ -3,11 +3,11 @@ import pytest
 
 from gwio import ConfigurationError, InvalidDataError
 from gwio.cosmology import (
-    SPEED_OF_LIGHT_KM_S,
-    Cosmology,
     available_cosmologies,
+    Cosmology,
     get_cosmology,
     register_cosmology,
+    SPEED_OF_LIGHT_KM_S,
 )
 
 

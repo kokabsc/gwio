@@ -3,14 +3,14 @@
 
 """Named columns of one length, and the helpers every loader reads them with.
 
-A posterior and an injection set are both tables, and both come stored two ways in
-HDF5: as one compound dataset with a field per column, or as a group holding one 1-D
-dataset per column. :class:`Table` is the one shape both are read into, and the one
-thing a custom loader has to produce.
+A posterior and an injection set are both tables, and both come stored two ways in HDF5:
+as one compound dataset with a field per column, or as a group holding one 1-D dataset
+per column. :class:`Table` is the one shape both are read into, and the one thing a
+custom loader has to produce.
 """
 
 import os
-from collections.abc import Callable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Generator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Any, Literal
@@ -125,8 +125,8 @@ def hdf5_table(node: h5py.Dataset | h5py.Group, *, where: str | None = None) -> 
 
     A compound dataset is read whole, being one block on disk; a group's columns are
     read on demand, so a table of a million rows and forty columns costs only the
-    columns asked for. Members of a group that are not 1-D datasets are not columns.
-    The node's own attributes become the table's.
+    columns asked for. Members of a group that are not 1-D datasets are not columns. The
+    node's own attributes become the table's.
     """
     where = where or f"'{node.name}' of '{node.file.filename}'"
     attrs = {key: _scalar(value) for key, value in node.attrs.items()}
@@ -154,7 +154,7 @@ def _scalar(value: Any) -> Any:
 @contextmanager
 def open_hdf5_table(
     path: str | os.PathLike[str], candidates: str | Sequence[str]
-) -> Iterator[Table]:
+) -> Generator[Table, None, None]:
     """Open an HDF5 file and yield the table at the first of ``candidates`` it holds.
 
     Releases disagree on where the table sits -- the group is named after the waveform
@@ -193,8 +193,8 @@ def open_hdf5_table(
 def resolve_columns(
     table: Table, spellings: Mapping[str, str | Sequence[str]], names: Sequence[str]
 ) -> dict[str, str]:
-    """The column each of ``names`` is read from: the first of its spellings the
-    table has, a name with no spelling given being the column of its own name.
+    """The column each of ``names`` is read from: the first of its spellings the table
+    has, a name with no spelling given being the column of its own name.
 
     Every name that cannot be resolved is reported at once.
 
@@ -226,8 +226,8 @@ def resolve_columns(
 def read_columns(table: Table, names: Sequence[str]) -> np.ndarray:
     """The named columns side by side, ``(n_rows, len(names))``, in the order asked.
 
-    Every missing name is reported at once, and columns of different lengths are
-    refused rather than broadcast.
+    Every missing name is reported at once, and columns of different lengths are refused
+    rather than broadcast.
     """
     missing = [str(name) for name in names if str(name) not in table.names]
     if missing:
