@@ -284,9 +284,7 @@ class ThresholdsLoader(gwio.Loader[ThresholdsConfig, np.ndarray]):
         return np.full(len(self.config.parameters), self.config.value)
 
 
-print(
-    gwio.loader_from_config({"parameters": ["H1", "L1"]}, kind="thresholds").load()
-)
+print(gwio.loader_from_config({"parameters": ["H1", "L1"]}, kind="thresholds").load())
 ```
 
 ## Checklist
