@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/gwio-logo-on-dark.svg">
-    <img alt="gwio" src="docs/assets/gwio-logo-on-light.svg" width="360">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/kokabsc/gwio/main/docs/assets/gwio-logo-on-dark.svg">
+    <img alt="gwio" src="https://raw.githubusercontent.com/kokabsc/gwio/main/docs/assets/gwio-logo-on-light.svg" width="360">
   </picture>
 </p>
 
@@ -42,7 +42,7 @@ uv sync
 
 ## Develop
 
-The [`makefile`](makefile) wraps the usual commands; `make` alone lists them.
+The [`makefile`](https://github.com/kokabsc/gwio/blob/main/makefile) wraps the usual commands; `make` alone lists them.
 
 ```bash
 make test
@@ -60,11 +60,11 @@ make hooks
 make docs
 ```
 
-`make bench` runs the benchmarks under [`benchmarks/`](benchmarks). On every pull
+`make bench` runs the benchmarks under [`benchmarks/`](https://github.com/kokabsc/gwio/tree/main/benchmarks). On every pull
 request, CI times them against the base branch, in interleaved rounds on one runner,
 and posts the comparison as a comment.
 
-`make hooks` runs the [prek](https://prek.j178.dev) hooks of [`prek.toml`](prek.toml)
+`make hooks` runs the [prek](https://prek.j178.dev) hooks of [`prek.toml`](https://github.com/kokabsc/gwio/blob/main/prek.toml)
 on every file: ruff, [ty](https://docs.astral.sh/ty/), docformatter, codespell and the
 rest. To run them on each commit:
 
@@ -74,7 +74,7 @@ uv run prek install
 
 ## Documentation
 
-Under [`docs/`](docs/index.md): [installation](docs/installation.md),
-[getting started](docs/getting_started.md), [configuration](docs/configuration.md),
-[priors](docs/priors.md), [extending the loaders](docs/extending.md), the
-[design notes](docs/design.md) and the API reference.
+Under [`docs/`](https://github.com/kokabsc/gwio/blob/main/docs/index.md): [installation](https://github.com/kokabsc/gwio/blob/main/docs/installation.md),
+[getting started](https://github.com/kokabsc/gwio/blob/main/docs/getting_started.md), [configuration](https://github.com/kokabsc/gwio/blob/main/docs/configuration.md),
+[priors](https://github.com/kokabsc/gwio/blob/main/docs/priors.md), [extending the loaders](https://github.com/kokabsc/gwio/blob/main/docs/extending.md), the
+[design notes](https://github.com/kokabsc/gwio/blob/main/docs/design.md) and the API reference.
