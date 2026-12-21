@@ -1,0 +1,67 @@
+# Copyright 2026 The GWIO Authors
+# SPDX-License-Identifier: Apache-2.0
+
+r"""The real part of the dilogarithm on the real line, in NumPy alone.
+
+The prior uniform, isotropic spins induce on :math:`\chi_{\rm eff}` is written with
+:math:`\mathrm{Li}_2`, and that is the one special function the package needs; SciPy
+would be a dependency for the sake of it. Every real argument is carried into
+:math:`[0, 1/2]` by the standard functional equations, where the defining series
+converges to machine precision in sixty terms.
+"""
+
+import math
+
+import numpy as np
+
+
+_ZETA2 = math.pi**2 / 6.0
+_TERMS = 60
+
+
+def _series(x: np.ndarray) -> np.ndarray:
+    r""":math:`\sum_{k \ge 1} x^k / k^2`, for :math:`|x| \le 1/2`."""
+    total = np.zeros_like(x)
+    for k in range(_TERMS, 0, -1):
+        total = x * (1.0 / k**2 + total)
+    return total
+
+
+def _unit(x: np.ndarray) -> np.ndarray:
+    r""":math:`\mathrm{Li}_2(x)` for :math:`-1 \le x < 1`."""
+    # Landen: Li2(x) = -Li2(x / (x - 1)) - log(1 - x)^2 / 2, and x / (x - 1) is in
+    # (0, 1/2] for x in [-1, 0).
+    negative = np.clip(x, -1.0, 0.0)
+    landen = -_series(negative / (negative - 1.0)) - 0.5 * np.log1p(-negative) ** 2
+    small = _series(np.clip(x, 0.0, 0.5))
+    # Euler: Li2(x) = zeta(2) - log(x) log(1 - x) - Li2(1 - x).
+    upper = np.clip(x, 0.5, np.nextafter(1.0, 0.0))
+    euler = _ZETA2 - np.log(upper) * np.log1p(-upper) - _series(1.0 - upper)
+    return np.where(x < 0.0, landen, np.where(x <= 0.5, small, euler))
+
+
+def dilog(x: np.ndarray) -> np.ndarray:
+    r""":math:`\operatorname{Re}\,\mathrm{Li}_2(x)` for real ``x``, elementwise.
+
+    For :math:`x \le 1` the dilogarithm is real and this is it; for :math:`x > 1` it
+    has an imaginary part, :math:`-\pi \log x`, which is dropped. ``nan`` is returned
+    for ``nan``.
+    """
+    x = np.asarray(x, dtype=np.float64)
+    with np.errstate(all="ignore"):
+        below = np.minimum(x, -1.0)
+        # Inversion: Li2(x) = -zeta(2) - log(-x)^2 / 2 - Li2(1 / x), for x < -1.
+        far_negative = -_ZETA2 - 0.5 * np.log(-below) ** 2 - _unit(1.0 / below)
+        inside = _unit(np.clip(x, -1.0, np.nextafter(1.0, 0.0)))
+        # Euler again, with |1 - x| under the logarithm: 1 - x is in [-1, 0).
+        near = np.clip(x, np.nextafter(1.0, 2.0), 2.0)
+        just_above = _ZETA2 - np.log(near) * np.log(near - 1.0) - _unit(1.0 - near)
+        # Inversion: Re Li2(x) = pi^2 / 3 - log(x)^2 / 2 - Li2(1 / x), for x > 1.
+        above = np.maximum(x, 2.0)
+        far_positive = 2.0 * _ZETA2 - 0.5 * np.log(above) ** 2 - _unit(1.0 / above)
+        result = np.select(
+            [x < -1.0, x < 1.0, x == 1.0, x <= 2.0, x > 2.0],
+            [far_negative, inside, _ZETA2, just_above, far_positive],
+            default=np.nan,
+        )
+    return result
