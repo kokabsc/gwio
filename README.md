@@ -35,7 +35,7 @@ Extensible loaders for gravitational-wave injection campaigns and GWTC posterior
 
 ## Overview
 
-gwio reads the two kinds of data a **gravitational-wave population analysis** starts from: the injection campaigns that measure a search's sensitivity, and the posterior samples of the GWTC parameter-estimation releases. A loader is a validated **Pydantic** configuration, writable to JSON, and a `load()` that returns **NumPy** arrays, so the same settings can be kept beside a result and read by any framework.
+gwio reads the two kinds of data released with the Gravitational-Wave Transient Catalog (GWTC): the injection campaigns that measure a search's sensitivity, and the posterior samples of the parameter-estimation releases. A loader is a validated Pydantic configuration, writable to JSON, and a `load()` that returns NumPy arrays, so the same settings can be kept beside a result and read by any framework.
 
 Priors are handled when the configuration says so and never otherwise: the prior the samples were drawn under can be attached or divided out, and the draw density of an injection set is carried onto the parameters asked for. A new file format is a small subclass of an existing loader, and the runtime dependencies are `numpy`, `h5py` and `pydantic` alone.
 
