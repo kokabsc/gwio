@@ -74,7 +74,7 @@ uv run prek install
 
 ### Releasing
 
-A release is a tag. Set `version` in [`pyproject.toml`](pyproject.toml) to the new
+A release is a tag. Set `version` in [`pyproject.toml`](https://github.com/kokabsc/gwio/blob/main/pyproject.toml) to the new
 number, update the changelog, and merge that to `main`. Then tag the merged commit
 and push the tag:
 
@@ -83,7 +83,7 @@ git tag v0.1.0
 git push origin v0.1.0
 ```
 
-The push starts [`release.yml`](.github/workflows/release.yml), which builds the
+The push starts [`release.yml`](https://github.com/kokabsc/gwio/blob/main/.github/workflows/release.yml), which builds the
 distributions and uploads them to PyPI. It stops before building if the tag, without
 its `v`, is not the version in `pyproject.toml`.
 
