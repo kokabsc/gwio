@@ -86,6 +86,27 @@ rest. To run them on each commit:
 uv run prek install
 ```
 
+### Releasing
+
+A release is a tag. Set `version` in [`pyproject.toml`](https://github.com/kokabsc/gwio/blob/main/pyproject.toml) to the new
+number, update the changelog, and merge that to `main`. Then tag the merged commit
+and push the tag:
+
+```bash
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+The push starts [`release.yml`](https://github.com/kokabsc/gwio/blob/main/.github/workflows/release.yml), which builds the
+distributions and uploads them to PyPI. It stops before building if the tag, without
+its `v`, is not the version in `pyproject.toml`.
+
+The workflow stores no PyPI token: it uses
+[trusted publishing](https://docs.pypi.org/trusted-publishers/). For that, the `gwio`
+project on PyPI must list this repository, the workflow `release.yml` and the
+environment `pypi` as a trusted publisher, and the repository must have an
+environment named `pypi`.
+
 ## Documentation
 
 Under [`docs/`](https://github.com/kokabsc/gwio/blob/main/docs/index.md): [installation](https://github.com/kokabsc/gwio/blob/main/docs/installation.md),
