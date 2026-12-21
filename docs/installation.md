@@ -1,36 +1,51 @@
 # Installation
 
-gwio supports **Python 3.11 and newer** and is installed with [uv][uv]. Its runtime
+gwio supports **Python 3.11 and newer** and is published on [PyPI][pypi]. Its runtime
 dependencies are `numpy`, `h5py` and `pydantic`, and nothing else: the tools that
 test and document the package are development dependency groups, which an
 installation does not include.
 
-## Into a project
+## From PyPI
 
-To use gwio from a project of your own that uv manages, add it as a dependency,
-from its repository or from a checkout:
+With `pip`, into the environment that is active:
 
 ```bash
-uv add git+ssh://git@github.com/kokabsc/gwio.git
+pip install gwio
 ```
 
+With [uv][uv], as a dependency of a project it manages:
+
 ```bash
-uv add /path/to/gwio
+uv add gwio
 ```
 
-Into an environment that is not a uv project, the `pip` interface does the same:
+or into an environment that is not a uv project:
 
 ```bash
-uv pip install /path/to/gwio
+uv pip install gwio
+```
+
+To check what was installed:
+
+```bash
+python -c "import gwio; print(gwio.__version__)"
+```
+
+## The development version
+
+What is on the repository's main branch and not yet released:
+
+```bash
+pip install git+https://github.com/kokabsc/gwio.git
 ```
 
 ## From a checkout
 
-Clone the repository, and let uv create the environment and install the package into
-it:
+To work on gwio itself, clone the repository, and let [uv][uv] create the environment
+and install the package into it:
 
 ```bash
-git clone git@github.com:kokabsc/gwio.git
+git clone https://github.com/kokabsc/gwio.git
 cd gwio
 uv sync
 ```
@@ -83,4 +98,5 @@ uv run --group docs sphinx-build -W --keep-going -b html docs docs/_build/html
 
 `-W` makes a warning, such as a reference that names nothing, an error.
 
+[pypi]: https://pypi.org/project/gwio/
 [uv]: https://docs.astral.sh/uv/
