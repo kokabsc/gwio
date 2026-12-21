@@ -16,10 +16,10 @@ write_gwtc_event("GW190521_074359.h5", n=900, seed=1)
 
 Each loader has one configuration model:
 
-| Loader | Configuration | `kind` |
+| Loader | Configuration | Registered as |
 |---|---|---|
-| {py:class}`~gwio.LVKInjectionLoader` | {py:class}`~gwio.LVKInjectionConfig` | `"lvk-injections"` |
-| {py:class}`~gwio.GWTCLoader` | {py:class}`~gwio.GWTCConfig` | `"gwtc"` |
+| {py:class}`~gwio.LVKInjectionLoader` | {py:class}`~gwio.LVKInjectionConfig` | `LoaderKind.LVK_INJECTIONS`, `"lvk-injections"` |
+| {py:class}`~gwio.GWTCLoader` | {py:class}`~gwio.GWTCConfig` | `LoaderKind.GWTC`, `"gwtc"` |
 
 A loader is built from the model, from a dictionary of its fields, or from the fields
 as keywords. The three are the same loader:
@@ -89,15 +89,26 @@ Three ways lead from a JSON file to a loader. Use whichever matches what the cal
 code knows:
 
 ```python
-# 1. The class is known: the file need not state its kind.
+# 1. The class is known.
 loader = gwio.LVKInjectionLoader.from_json("injections.json")
 
-# 2. The class is not known: the file's "kind" picks the loader.
-loader = gwio.loader_from_json("injections.json")
+# 2. The loader is chosen by name: a member of LoaderKind.
+loader = gwio.loader_from_json("injections.json", gwio.LoaderKind.LVK_INJECTIONS)
 
 # 3. The settings are already a dictionary.
-loader = gwio.loader_from_config(gwio.read_json("injections.json"))
+loader = gwio.loader_from_config(
+    gwio.read_json("injections.json"), kind=gwio.LoaderKind.LVK_INJECTIONS
+)
 ```
+
+{py:class}`~gwio.LoaderKind` enumerates the loaders of this package. A member is a
+string, so `"lvk-injections"` read from a command line works as well, and
+`gwio.LoaderKind("lvk-injections")` turns it into the member, refusing a name that is
+not one.
+
+A file holds a configuration's fields and nothing else. Which loader it is for is said
+by the call, as a class or as the name the class is registered under, and never by a
+key in the file.
 
 A file can leave fields for the caller to supply. A study states its parameters
 once, where its model is described, and passes them to every loader; a field given
@@ -107,9 +118,9 @@ both in the file and by the caller is refused, not settled silently for either:
 import json
 
 with open("catalog.json", "w") as file:
-    json.dump({"kind": "gwtc", "pattern": "GW*.h5", "max_samples": 500}, file)
+    json.dump({"pattern": "GW*.h5", "max_samples": 500}, file)
 
-loader = gwio.loader_from_json(
+loader = gwio.GWTCLoader.from_json(
     "catalog.json", parameters=["mass_1_source", "mass_ratio", "redshift"]
 )
 print(loader.load())
@@ -136,7 +147,6 @@ A complete configuration, as JSON:
 
 ```{code-block} json
 {
-  "kind": "lvk-injections",
   "file": "endo3_bbhpop-LIGO-T2100113-v12.hdf5",
   "parameters": ["mass_1_source", "mass_ratio", "redshift", "chi_eff"],
   "detection": {"ifar_threshold_yr": 1.0, "snr_threshold": 10.0},
@@ -207,7 +217,6 @@ A complete configuration, as JSON:
 
 ```{code-block} json
 {
-  "kind": "gwtc",
   "pattern": "GWTC-3/*_PEDataRelease_mixed_nocosmo.h5",
   "parameters": ["mass_1_source", "mass_ratio", "redshift", "chi_eff"],
   "datasets": ["C01:Mixed/posterior_samples", "C01:IMRPhenomXPHM/posterior_samples"],

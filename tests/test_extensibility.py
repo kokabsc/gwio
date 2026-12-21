@@ -4,7 +4,6 @@ import json
 from collections.abc import Generator
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Literal
 
 import numpy as np
 import pytest
@@ -39,7 +38,6 @@ def _restore_registry():
 
 
 class CsvInjectionConfig(InjectionConfig):
-    kind: Literal["csv-injections"] = "csv-injections"
     file: FilePath
     delimiter: str = ","
 
@@ -100,18 +98,17 @@ def test_registering_makes_a_loader_available_to_json(csv_file, tmp_path):
     path = tmp_path / "config.json"
     path.write_text(
         json.dumps({
-            "kind": "csv-injections",
             "file": str(csv_file),
             "parameters": ["redshift"],
             "detection": None,
         })
     )
     with pytest.raises(ConfigurationError, match="no loader is registered under kind"):
-        gwio.loader_from_json(path)
-    assert register_loader(CsvInjectionLoader) is CsvInjectionLoader
+        gwio.loader_from_json(path, "csv-injections")
+    assert register_loader("csv-injections")(CsvInjectionLoader) is CsvInjectionLoader
     assert "csv-injections" in gwio.available_loaders()
     assert gwio.get_loader_class("csv-injections") is CsvInjectionLoader
-    loader = gwio.loader_from_json(path)
+    loader = gwio.loader_from_json(path, "csv-injections")
     assert isinstance(loader, CsvInjectionLoader)
     np.testing.assert_array_equal(loader.load()["redshift"], [0.1, 0.2, 0.3])
     # The built-in loaders were not touched by any of it.
@@ -122,7 +119,6 @@ def test_registering_makes_a_loader_available_to_json(csv_file, tmp_path):
 
 
 class NpzCatalogConfig(CatalogConfig):
-    kind: Literal["npz-catalog"] = "npz-catalog"
     file: FilePath
 
 
@@ -191,16 +187,14 @@ def test_custom_catalog_loader_inherits_the_pipeline(npz_file):
 
 
 def test_custom_catalog_loader_from_json(npz_file, tmp_path):
-    register_loader(NpzCatalogLoader)
+    register_loader("npz-catalog")(NpzCatalogLoader)
     path = tmp_path / "catalog.json"
-    path.write_text(json.dumps({"kind": "npz-catalog", "file": str(npz_file)}))
-    loader = gwio.loader_from_json(path, parameters=["redshift"])
+    path.write_text(json.dumps({"file": str(npz_file)}))
+    loader = gwio.loader_from_json(path, "npz-catalog", parameters=["redshift"])
     assert isinstance(loader, NpzCatalogLoader)
     assert loader.load().parameters == ("redshift",)
-    assert (
-        NpzCatalogLoader.from_json(path, parameters=["mass"]).config.kind
-        == "npz-catalog"
-    )
+    direct = NpzCatalogLoader.from_json(path, parameters=["mass"])
+    assert direct.load().parameters == ("mass",)
 
 
 # -- the registry and the base class ------------------------------------------------
@@ -208,25 +202,27 @@ def test_custom_catalog_loader_from_json(npz_file, tmp_path):
 
 def test_a_loader_from_scratch_needs_only_a_config_and_a_load():
     class ConstantConfig(LoaderConfig):
-        kind: Literal["constant"] = "constant"
         value: float = 1.0
 
-    @register_loader
+    @register_loader("constant")
     class ConstantLoader(Loader[ConstantConfig, np.ndarray]):
         config_class = ConstantConfig
 
         def load(self) -> np.ndarray:
             return np.full((2, len(self.config.parameters)), self.config.value)
 
-    loader = gwio.loader_from_config({"kind": "constant", "parameters": ["a", "b"]})
-    assert isinstance(loader, ConstantLoader) and ConstantLoader.kind() == "constant"
+    loader = gwio.loader_from_config({"parameters": ["a", "b"]}, kind="constant")
+    assert isinstance(loader, ConstantLoader)
+    assert gwio.get_loader_class("constant") is ConstantLoader
     np.testing.assert_array_equal(loader.load(), np.ones((2, 2)))
-    assert gwio.loader_from_config(loader.config).config == loader.config
+    # A configuration object says which loader it is for by its type.
+    again = gwio.loader_from_config(loader.config)
+    assert isinstance(again, ConstantLoader) and again.config == loader.config
 
 
 def test_registry_refuses_collisions_and_malformed_loaders():
     class OtherConfig(LoaderConfig):
-        kind: Literal["gwtc"] = "gwtc"
+        pass
 
     class Impostor(Loader[OtherConfig, None]):
         config_class = OtherConfig
@@ -235,40 +231,38 @@ def test_registry_refuses_collisions_and_malformed_loaders():
             return None
 
     with pytest.raises(ConfigurationError, match="already registered to GWTCLoader"):
-        register_loader(Impostor)
-    assert register_loader(gwio.GWTCLoader) is gwio.GWTCLoader  # the same again is fine
+        register_loader("gwtc")(Impostor)
+    # The same class again is fine.
+    assert register_loader("gwtc")(gwio.GWTCLoader) is gwio.GWTCLoader
+    # A configuration no registered loader is built from has to come with a name.
+    with pytest.raises(ConfigurationError, match="no registered loader is configured"):
+        gwio.loader_from_config(OtherConfig(parameters=["a"]))
 
     class NoConfig(Loader):
         def load(self) -> None:
             return None
 
     with pytest.raises(ConfigurationError, match="must set `config_class`"):
-        register_loader(NoConfig)
-
-    class NoDefault(LoaderConfig):
-        pass
-
-    class Unnamed(Loader[NoDefault, None]):
-        config_class = NoDefault
-
-        def load(self) -> None:
-            return None
-
-    with pytest.raises(ConfigurationError, match="kind has no default"):
-        register_loader(Unnamed)
+        register_loader("no-config")(NoConfig)
+    # The decorator takes the name: used bare, it is handed the class instead.
+    with pytest.raises(ConfigurationError, match="takes the name"):
+        register_loader(Impostor)
+    with pytest.raises(ConfigurationError, match="takes the name"):
+        register_loader("")
 
 
 def test_dispatch_errors(tmp_path):
-    with pytest.raises(ConfigurationError, match="this one has none"):
+    with pytest.raises(ConfigurationError, match="does not say which loader"):
         gwio.loader_from_config({"parameters": ["a"]})
     with pytest.raises(ConfigurationError, match="registered kinds are"):
         gwio.get_loader_class("nope")
     path = tmp_path / "config.json"
-    path.write_text(json.dumps({"kind": "nope"}))
-    with pytest.raises(ConfigurationError, match="config.json': no loader"):
-        gwio.loader_from_json(path)
-    with pytest.raises(ConfigurationError, match=r"holds \['kind'\]"):
-        gwio.loader_from_json(path, kind="gwtc")
+    path.write_text(json.dumps({"parameters": ["a"], "kind": "gwtc"}))
+    with pytest.raises(ConfigurationError, match="no loader is registered under"):
+        gwio.loader_from_json(path, "nope")
+    # The name is an argument, not a field of the file.
+    with pytest.raises(ValidationError, match="kind"):
+        gwio.loader_from_json(path, "gwtc")
 
 
 def test_loader_construction(injection_file, gwtc_pattern):
@@ -327,3 +321,22 @@ def test_runtime_dependencies_exclude_test_and_documentation_tools():
     assert "optional-dependencies" not in pyproject["project"]
     assert {"test", "docs", "dev"} <= set(pyproject["dependency-groups"])
     assert pyproject["project"]["requires-python"] == ">=3.11"
+
+
+def test_loader_kind_enumerates_the_built_in_loaders(injection_file, gwtc_pattern):
+    kinds = {kind: gwio.get_loader_class(kind) for kind in gwio.LoaderKind}
+    assert kinds == {
+        gwio.LoaderKind.GWTC: gwio.GWTCLoader,
+        gwio.LoaderKind.LVK_INJECTIONS: gwio.LVKInjectionLoader,
+    }
+    # Every member is registered, and a member is the string it is registered under.
+    assert set(gwio.LoaderKind) <= set(gwio.available_loaders())
+    assert gwio.get_loader_class("gwtc") is gwio.GWTCLoader
+    assert gwio.LoaderKind("lvk-injections") is gwio.LoaderKind.LVK_INJECTIONS
+    with pytest.raises(ValueError, match="not a valid LoaderKind"):
+        gwio.LoaderKind("nope")
+    loader = gwio.loader_from_config(
+        {"pattern": gwtc_pattern, "parameters": ["redshift"]},
+        kind=gwio.LoaderKind.GWTC,
+    )
+    assert isinstance(loader, gwio.GWTCLoader)

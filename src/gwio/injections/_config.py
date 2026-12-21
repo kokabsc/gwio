@@ -91,8 +91,7 @@ Range = tuple[float | None, float | None]
 class InjectionConfig(LoaderConfig):
     """The settings every injection loader shares.
 
-    A concrete loader's configuration subclasses this, adds where its file is, and
-    narrows ``kind``.
+    A concrete loader's configuration subclasses this, and adds where its file is.
     """
 
     #: The column a parameter is read from, or several to try in order, laid over
@@ -161,7 +160,6 @@ LVK_ANALYSIS_TIME_ATTRS: tuple[str, ...] = (
 class LVKInjectionConfig(InjectionConfig):
     """An LVK sensitivity-estimate file: the O3 releases and the O4a-era mixtures."""
 
-    kind: Literal["lvk-injections"] = "lvk-injections"
     #: The HDF5 file. It has to exist when the configuration is built.
     file: FilePath
     #: The table inside the file, or several paths to try in order.

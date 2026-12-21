@@ -35,8 +35,8 @@ From GWFlex:
 
 From GWKokab:
 
-- **Dispatch on a field of the JSON file**, so that a program can build "whatever
-  loader this file describes".
+- **Loaders that can be asked for by name**, so that a program can take the loader as
+  an option. The name is an argument here, not a field of the file as it is there.
 - **Plain NumPy output.**
 - **An escape hatch for formats the package does not know**, here as a registry of
   subclasses in place of importing a file by path.
@@ -81,6 +81,14 @@ Logging is the standard library's, under the logger name `gwio`.
 object handed a "reader" object. A subclass with one required method is the smaller
 thing to learn, and the category bases are the only inheritance there is: two
 levels, no mixins.
+
+**The loader's name is not in the configuration.** A first version carried it as a
+`kind` field, so that `loader_from_json(path)` could dispatch on the file. The usual
+call is `SomeLoader.from_json(path)`, where the class already says it, and the field
+was then one more line in every file that could only be right or refused. The name is
+now the argument of `register_loader("name")` and of `loader_from_json(path, "name")`,
+and a file holds a configuration's fields alone. The built-in names are the members of
+`gwio.LoaderKind`, so a call that names one of them is checked where it is written.
 
 **A decorator, not entry points, for registration.** Entry points would let an
 installed package register loaders without being imported. They also make

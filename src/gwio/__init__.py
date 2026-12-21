@@ -54,6 +54,7 @@ from .loader import (
     Loader as Loader,
     loader_from_config as loader_from_config,
     loader_from_json as loader_from_json,
+    LoaderKind as LoaderKind,
     register_loader as register_loader,
 )
 from .parameters import Parameters as Parameters

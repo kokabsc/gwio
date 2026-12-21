@@ -5,13 +5,13 @@
 
 from contextlib import AbstractContextManager
 
-from ..loader import register_loader
+from ..loader import LoaderKind, register_loader
 from ..tables import open_hdf5_table, Table
 from ._base import CatalogLoader
 from ._config import GWTCConfig
 
 
-@register_loader
+@register_loader(LoaderKind.GWTC)
 class GWTCLoader(CatalogLoader[GWTCConfig]):
     """Loads GWTC posterior samples, one HDF5 file per event.
 

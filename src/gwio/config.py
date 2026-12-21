@@ -63,16 +63,10 @@ class LoaderConfig(BaseModel):
     taken, while here it is a ``ValidationError`` naming the key. It is frozen, so the
     configuration a result was loaded under cannot drift from the one that is written
     down.
-
-    Every concrete configuration declares ``kind`` as a ``Literal`` with a default: the
-    name its loader is registered under and the key a JSON file is dispatched on.
     """
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    #: The name of the loader this configures. Concrete models narrow it to a
-    #: ``Literal`` with a default.
-    kind: str
     #: The parameters to return, in the order of the columns of ``samples``.
     parameters: ParameterNames
     #: What is done with a row holding a non-finite value: ``"raise"`` refuses the

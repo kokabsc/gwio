@@ -14,7 +14,7 @@ They are arranged in three levels:
 
 | Level | Loader | Configuration | What it provides |
 |---|---|---|---|
-| Base | {py:class}`~gwio.Loader` | {py:class}`~gwio.LoaderConfig` | construction, `from_json`, the `kind` |
+| Base | {py:class}`~gwio.Loader` | {py:class}`~gwio.LoaderConfig` | construction, `from_json` |
 | Category | {py:class}`~gwio.InjectionLoader`, {py:class}`~gwio.CatalogLoader` | {py:class}`~gwio.InjectionConfig`, {py:class}`~gwio.CatalogConfig` | `load()` as a fixed pipeline over a few hooks, and the settings every loader of the category shares |
 | Format | {py:class}`~gwio.LVKInjectionLoader`, {py:class}`~gwio.GWTCLoader` | {py:class}`~gwio.LVKInjectionConfig`, {py:class}`~gwio.GWTCConfig` | the hooks: where the file is and how it is laid out |
 
@@ -42,20 +42,16 @@ Path("found.csv").write_text(
 )
 ```
 
-The configuration subclasses {py:class}`~gwio.InjectionConfig`, adds the fields the
-format needs, and narrows `kind` to a literal with a default. That string is the
-loader's name in a JSON file:
+The configuration subclasses {py:class}`~gwio.InjectionConfig` and adds the fields the
+format needs:
 
 ```python
-from typing import Literal
-
 from pydantic import FilePath
 
 import gwio
 
 
 class CsvInjectionConfig(gwio.InjectionConfig):
-    kind: Literal["csv-injections"] = "csv-injections"
     file: FilePath
     delimiter: str = ","
 ```
@@ -71,7 +67,7 @@ from contextlib import contextmanager
 import numpy as np
 
 
-@gwio.register_loader
+@gwio.register_loader("csv-injections")
 class CsvInjectionLoader(gwio.InjectionLoader[CsvInjectionConfig]):
     config_class = CsvInjectionConfig
     # The file's spelling of the native coordinates.
@@ -150,11 +146,10 @@ yields one event's {py:class}`~gwio.Table`.
 
 ```python
 class NpzCatalogConfig(gwio.CatalogConfig):
-    kind: Literal["npz-catalog"] = "npz-catalog"
     file: FilePath
 
 
-@gwio.register_loader
+@gwio.register_loader("npz-catalog")
 class NpzCatalogLoader(gwio.CatalogLoader[NpzCatalogConfig]):
     config_class = NpzCatalogConfig
 
@@ -216,9 +211,9 @@ print(np.allclose(event.log_prior, -np.log(event["mass"])))
 
 ## Registering a loader
 
-{py:func}`~gwio.register_loader` is what makes a loader constructible from a JSON
-file by its `kind`. It was applied as a decorator above, so both loaders are already
-available:
+{py:func}`~gwio.register_loader` gives a loader a name, for code that holds a name
+and not the class: a command that takes the loader as an option, say. It was applied
+as a decorator above, so both loaders are already available:
 
 ```python
 print(gwio.available_loaders())
@@ -230,7 +225,6 @@ import json
 with open("csv.json", "w") as file:
     json.dump(
         {
-            "kind": "csv-injections",
             "file": "found.csv",
             "parameters": ["mass_1_source", "mass_2_source", "redshift"],
             "detection": None,
@@ -238,12 +232,12 @@ with open("csv.json", "w") as file:
         file,
     )
 
-loader = gwio.loader_from_json("csv.json")
+loader = gwio.loader_from_json("csv.json", "csv-injections")
 print(type(loader).__name__, len(loader.load()))
 ```
 
 Registration happens when the class is defined, so the module that defines a loader
-has to be imported before a JSON file naming it is read. A package of loaders does
+has to be imported before the loader is asked for by name. A package of loaders does
 that in its `__init__`:
 
 ```{code-block} python
@@ -257,9 +251,11 @@ and an analysis does `import my_loaders` before calling
 `CsvInjectionLoader(...)` or `CsvInjectionLoader.from_json(...)`, does not need to
 be registered at all.
 
-Two rules keep the registry honest: a `kind` belongs to one class, and registering a
-second class under a taken name is an error; and a loader's `kind` is the default of
-its configuration's `kind` field, so it is stated in one place.
+{py:class}`~gwio.LoaderKind` lists the loaders of this package only, an enumeration
+being closed once it is defined, so a loader of yours is asked for by the string it
+was registered under. A name belongs to one class: registering a second class under a taken name is an
+error. The name lives in the registry alone. A configuration has no field for it, so a
+JSON file is the same whichever way its loader is chosen.
 
 ## A loader of another category
 
@@ -269,11 +265,10 @@ is a `config_class` and a `load()`:
 
 ```python
 class ThresholdsConfig(gwio.LoaderConfig):
-    kind: Literal["thresholds"] = "thresholds"
     value: float = 8.0
 
 
-@gwio.register_loader
+@gwio.register_loader("thresholds")
 class ThresholdsLoader(gwio.Loader[ThresholdsConfig, np.ndarray]):
     config_class = ThresholdsConfig
 
@@ -282,18 +277,17 @@ class ThresholdsLoader(gwio.Loader[ThresholdsConfig, np.ndarray]):
 
 
 print(
-    gwio.loader_from_config({"kind": "thresholds", "parameters": ["H1", "L1"]}).load()
+    gwio.loader_from_config({"parameters": ["H1", "L1"]}, kind="thresholds").load()
 )
 ```
 
 ## Checklist
 
-1. Subclass the category's configuration; add your fields; set
-   `kind: Literal["name"] = "name"`.
+1. Subclass the category's configuration and add your fields.
 2. Subclass the category's loader; set `config_class`; implement the required
    hooks so that they yield a {py:class}`~gwio.Table`.
 3. Raise {py:class}`~gwio.DataError` for a file that cannot be read as what the
    configuration says it is, with a message that names the file.
-4. Decorate the loader with {py:func}`~gwio.register_loader` if it should be
-   reachable from JSON.
+4. Decorate the loader with `@gwio.register_loader("name")` if it should be
+   reachable by name.
 5. Test it against a small file written by the test itself.

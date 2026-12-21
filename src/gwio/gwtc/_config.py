@@ -41,8 +41,7 @@ class EventOverride(BaseModel):
 class CatalogConfig(LoaderConfig):
     """The settings every catalogue loader shares.
 
-    A concrete loader's configuration subclasses this, adds where its events are, and
-    narrows ``kind``.
+    A concrete loader's configuration subclasses this, and adds where its events are.
     """
 
     #: The column a parameter is read from, or several to try in order; a parameter
@@ -99,7 +98,6 @@ GWTC_EVENT_NAME_REGEX = r"GW\d{6}(?:_\d{6})?"
 class GWTCConfig(CatalogConfig):
     """A catalogue of GWTC parameter-estimation files, one HDF5 file per event."""
 
-    kind: Literal["gwtc"] = "gwtc"
     #: The event files. Each has to exist when the configuration is built.
     files: tuple[FilePath, ...] = ()
     #: A glob standing in for ``files``. Give one or the other.

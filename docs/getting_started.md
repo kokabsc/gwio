@@ -144,7 +144,7 @@ config = gwio.GWTCConfig(
 )
 config.to_json("catalog.json")
 
-catalog = gwio.loader_from_json("catalog.json").load()
+catalog = gwio.GWTCLoader.from_json("catalog.json").load()
 ```
 
 [Configuration](configuration.md) covers the files in full.
