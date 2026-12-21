@@ -41,6 +41,10 @@ dev = [
     "ty>=1.0",
     { include-group = "test" },
 ]
+bench = [
+    "pytest-benchmark>=5.1.0",
+    { include-group = "test" },
+]
 docs = [
     "myst-parser>=4.0.0",
     "sphinx>=8.1.0",

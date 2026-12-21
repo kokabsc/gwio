@@ -1,0 +1,104 @@
+name: Benchmarks
+
+on:
+  pull_request:
+    types:
+      - opened
+      - synchronize
+      - reopened
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  benchmark:
+    name: Benchmark against the base branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      BASE_REF: ${{ github.base_ref }}
+      HEAD_REF: ${{ github.head_ref }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      ROUNDS: 3
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+          python-version: "3.13"
+
+      # Two environments with the same locked dependencies, which differ in the gwio
+      # they hold: the pull request's in `.venv`, the base branch's in `.venv-base`.
+      # Both runs use this checkout's benchmarks.
+      - name: Install the pull request
+        run: uv sync --locked --no-default-groups --group bench --no-editable
+      - name: Install the base branch
+        run: |
+          git worktree add ../base "origin/${BASE_REF}"
+          uv export --locked --no-default-groups --group bench --no-emit-project \
+            --no-hashes -o requirements-bench.txt > /dev/null
+          uv venv .venv-base
+          uv pip install --python .venv-base -r requirements-bench.txt
+          uv pip install --python .venv-base --no-deps ../base
+          .venv/bin/python -c "import gwio; print('pull request:', gwio.__file__)"
+          .venv-base/bin/python -c "import gwio; print('base:', gwio.__file__)"
+
+      # The refs take turns, and which goes first alternates, so that a runner that
+      # speeds up or slows down over the job does so for both. A benchmark of
+      # something the base branch does not have fails there, and is reported as such.
+      - name: Run the benchmarks
+        run: |
+          mkdir -p .benchmarks
+          for round in $(seq 1 "${ROUNDS}"); do
+            if [ $((round % 2)) -eq 1 ]; then order="base head"; else order="head base"; fi
+            for ref in ${order}; do
+              echo "::group::round ${round}: ${ref}"
+              if [ "${ref}" = base ]; then
+                benchmarks/run.sh .venv-base/bin/python ".benchmarks/base-${round}.json" || true
+              else
+                benchmarks/run.sh .venv/bin/python ".benchmarks/head-${round}.json"
+              fi
+              echo "::endgroup::"
+            done
+          done
+
+      - name: Compare
+        run: |
+          .venv/bin/python benchmarks/compare.py \
+            --base .benchmarks/base-*.json --head .benchmarks/head-*.json \
+            --base-name "${BASE_REF}" --head-name "${HEAD_REF}" \
+            --base-commit "$(git rev-parse "origin/${BASE_REF}")" \
+            --head-commit "${HEAD_SHA}" \
+            --repo-url "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}" \
+            --run-url "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}" \
+            > comment.md
+          cat comment.md >> "${GITHUB_STEP_SUMMARY}"
+
+      # One comment a pull request, rewritten on every push. A pull request from a
+      # fork has a read-only token and gets the job summary alone.
+      - name: Comment on the pull request
+        if: github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          # The marker of the report, or of the first version of it.
+          comment=$(gh api "repos/${GITHUB_REPOSITORY}/issues/${PR}/comments" \
+            --paginate \
+            --jq '.[] | select(.body | test("^<!-- gwio-benchmark")) | .id' \
+            | head -n 1)
+          if [ -n "${comment}" ]; then
+            gh api --method PATCH \
+              "repos/${GITHUB_REPOSITORY}/issues/comments/${comment}" \
+              -F body=@comment.md > /dev/null
+          else
+            gh pr comment "${PR}" --repo "${GITHUB_REPOSITORY}" --body-file comment.md
+          fi

@@ -57,6 +57,7 @@ exist in a checkout only and are never installed with the package.
 | Group | What it adds | Used for |
 |---|---|---|
 | `test` | `pytest` | running the test suite |
+| `bench` | `test`, and `pytest-benchmark` | running the benchmarks |
 | `dev` | `test`, `ruff`, `ty` and `prek` | development; `uv sync` includes it by default |
 | `docs` | `sphinx`, `myst-parser`, the Read the Docs theme | building this site |
 
