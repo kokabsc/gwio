@@ -33,14 +33,27 @@ catalog = gwio.GWTCLoader.from_json("catalog.json").load()
 
 ## Install
 
-Python 3.11 and newer, with [uv](https://docs.astral.sh/uv/). The runtime
+Python 3.11 and newer, from [PyPI](https://pypi.org/project/gwio/). The runtime
 dependencies are `numpy`, `h5py` and `pydantic`.
+
+```bash
+pip install gwio
+```
+
+or, in a project managed by [uv](https://docs.astral.sh/uv/):
+
+```bash
+uv add gwio
+```
+
+## Develop
+
+In a checkout, uv creates the environment and installs gwio into it with the
+development tools:
 
 ```bash
 uv sync
 ```
-
-## Develop
 
 The [`makefile`](makefile) wraps the usual commands; `make` alone lists them.
 
