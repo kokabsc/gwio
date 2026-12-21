@@ -1,0 +1,62 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build the distributions
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.13"
+      # The tag names the release and pyproject.toml names the version that is
+      # built: a tag that disagrees with it would publish under another number.
+      - name: Check the tag against the version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version=$(uv version --short)
+          if [ "${TAG#v}" != "${version}" ]; then
+            echo "::error::The tag ${TAG} does not match version ${version} of pyproject.toml."
+            exit 1
+          fi
+      - name: Build the distributions
+        run: uv build
+      - name: Upload the distributions
+        uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+
+  # Trusted publishing: PyPI accepts the OIDC token that GitHub issues to this
+  # workflow in the `pypi` environment, so the repository stores no PyPI token.
+  # The job runs none of the repository's code, only the upload.
+  publish:
+    name: Publish to PyPI
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+      - name: Download the distributions
+        uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist/
+      - name: Publish
+        run: uv publish --trusted-publishing always dist/*
