@@ -61,7 +61,8 @@ make docs
 ```
 
 `make bench` runs the benchmarks under [`benchmarks/`](benchmarks). On every pull
-request, CI times them against the base branch and posts the comparison as a comment.
+request, CI times them against the base branch, in interleaved rounds on one runner,
+and posts the comparison as a comment.
 
 `make hooks` runs the [prek](https://prek.j178.dev) hooks of [`prek.toml`](prek.toml)
 on every file: ruff, [ty](https://docs.astral.sh/ty/), docformatter, codespell and the

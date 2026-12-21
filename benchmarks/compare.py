@@ -1,116 +1,277 @@
 # Copyright 2026 The gwio Authors
 # SPDX-License-Identifier: Apache-2.0
 
-"""Compare two pytest-benchmark JSON files and write the comparison as Markdown.
+"""Compare pytest-benchmark results of two refs and write the report as Markdown.
 
-Run as ``python benchmarks/compare.py BASE.json HEAD.json``. The table goes to standard
-output; the exit status is 0 whatever the timings say, since a shared CI runner is too
-noisy for a threshold to fail a build on.
+Run as ``python benchmarks/compare.py --base BASE.json... --head HEAD.json...``, with
+one file for every round a ref was measured in. A benchmark's time is its fastest call
+over all of a ref's rounds. The report goes to standard output; the exit status is 0
+whatever the timings say.
 """
 
 import argparse
 import json
+from collections.abc import Sequence
+from dataclasses import dataclass
 from pathlib import Path
 
 
 #: The first line of the comment, by which the workflow finds it to update it.
-MARKER = "<!-- gwio-benchmarks -->"
+MARKER = "<!-- gwio-benchmark-report -->"
+
+#: The packages whose versions the report states, as the benchmarks record them.
+PACKAGES = ("gwio", "numpy", "h5py", "pydantic")
 
 
-def read(path: Path) -> dict[str, float]:
-    """The median time of every benchmark in a pytest-benchmark file, in seconds."""
-    if not path.is_file():
-        return {}
-    report = json.loads(path.read_text())
-    return {
-        bench["fullname"].removeprefix("benchmarks/"): bench["stats"]["median"]
-        for bench in report.get("benchmarks", [])
-    }
+@dataclass(frozen=True)
+class Run:
+    """What one ref measured: the best time of each benchmark, and where it ran."""
+
+    times: dict[tuple[str, str], float]
+    machine: dict
+    rounds: int
 
 
-def show(seconds: float) -> str:
-    """A time in the unit that keeps it between 1 and 1000."""
-    for unit, scale in (("s", 1.0), ("ms", 1e-3), ("µs", 1e-6)):
-        if seconds >= scale:
-            return f"{seconds / scale:.3g} {unit}"
-    return f"{seconds / 1e-9:.3g} ns"
+@dataclass(frozen=True)
+class Row:
+    """One benchmark of the report."""
+
+    group: str
+    name: str
+    base: float | None
+    head: float | None
+    #: ``-`` slower, ``+`` faster, a space for neither: the marker a diff block colours.
+    sign: str
+    delta: str
+    #: Why the benchmark could not be compared, where it could not.
+    note: str = ""
 
 
-def compare(
-    base: dict[str, float],
-    head: dict[str, float],
+def read(paths: Sequence[Path]) -> Run:
+    """The fastest call of every benchmark over the files of one ref."""
+    times: dict[tuple[str, str], float] = {}
+    machine: dict = {}
+    rounds = 0
+    for path in paths:
+        if not path.is_file():
+            continue
+        report = json.loads(path.read_text())
+        machine = machine or report.get("machine_info", {})
+        rounds += 1
+        for bench in report.get("benchmarks", []):
+            file, _, function = bench["fullname"].partition("::")
+            key = (
+                Path(file).stem.removeprefix("test_bench_"),
+                function.removeprefix("test_"),
+            )
+            times[key] = min(times.get(key, float("inf")), bench["stats"]["min"])
+    return Run(times, machine, rounds)
+
+
+def show(seconds: float | None) -> str:
+    """A time to three significant figures, in the unit that suits it."""
+    if seconds is None:
+        return "–"
+    for unit, scale in (("s", 1.0), ("ms", 1e-3), ("µs", 1e-6), ("ns", 1e-9)):
+        if seconds >= scale or unit == "ns":
+            value = seconds / scale
+            digits = 2 if value < 10 else 1 if value < 100 else 0
+            return f"{value:.{digits}f} {unit}"
+    raise AssertionError("unreachable")
+
+
+def rows_of(base: Run, head: Run, threshold: float, floor: float) -> list[Row]:
+    rows = []
+    for key in sorted(set(base.times) | set(head.times)):
+        before, after = base.times.get(key), head.times.get(key)
+        if before is None or after is None:
+            note = (
+                "new in this PR, or failed on the baseline"
+                if before is None
+                else "not run on this PR"
+            )
+            rows.append(Row(*key, before, after, " ", "†", note))
+            continue
+        change = after / before - 1.0
+        delta = f"{change:+.1%}"
+        sign = " "
+        if abs(change) > threshold:
+            if max(before, after) < floor:
+                delta = f"({delta})"
+            else:
+                sign = "-" if change > 0 else "+"
+        rows.append(Row(*key, before, after, sign, delta))
+    return rows
+
+
+def table(rows: Sequence[Row]) -> str:
+    """A fixed-width table in a diff block, so that a changed row is coloured."""
+    cells = [(row.name, show(row.base), show(row.head), row.delta) for row in rows]
+    header = ("benchmark", "baseline", "this PR", "Δ")
+    widths = [max(len(line[i]) for line in [header, *cells]) for i in range(4)]
+
+    def line(sign: str, values: tuple[str, str, str, str]) -> str:
+        name, *numbers = values
+        right = "  ".join(v.rjust(w) for v, w in zip(numbers, widths[1:], strict=True))
+        return f"{sign} {name.ljust(widths[0])}  {right}".rstrip()
+
+    rule = "─" * (sum(widths) + 8)
+    body = [line(row.sign, cell) for row, cell in zip(rows, cells, strict=True)]
+    return "\n".join(["```diff", line(" ", header), rule, *body, "```"])
+
+
+def link(repo_url: str, commit: str) -> str:
+    if not commit:
+        return "unknown"
+    short = f"`{commit[:8]}`"
+    return f"[{short}]({repo_url}/commit/{commit})" if repo_url else short
+
+
+def report(
+    base: Run,
+    head: Run,
     *,
     base_name: str,
     head_name: str,
+    base_commit: str,
+    head_commit: str,
+    repo_url: str,
+    run_url: str,
     threshold: float,
+    floor: float,
 ) -> str:
-    """The Markdown comparing ``head`` with ``base``, slowest change first."""
-    rows = []
-    for name in sorted(set(base) | set(head)):
-        before, after = base.get(name), head.get(name)
-        if before is None or after is None:
-            ratio, verdict = float("inf"), "new" if before is None else "removed"
-            change = "–"
-        else:
-            ratio = after / before
-            change = f"{ratio - 1.0:+.1%}"
-            if ratio > 1.0 + threshold:
-                verdict = "🔴 slower"
-            elif ratio < 1.0 / (1.0 + threshold):
-                verdict = "🟢 faster"
-            else:
-                verdict = "same"
-        rows.append((ratio, name, before, after, change, verdict))
-    rows.sort(key=lambda row: (-row[0], row[1]))
+    """The Markdown report comparing ``head`` with ``base``."""
+    rows = rows_of(base, head, threshold, floor)
+    slower = [row for row in rows if row.sign == "-"]
+    faster = [row for row in rows if row.sign == "+"]
+    changed = sorted(slower + faster, key=lambda row: (row.sign != "-", row.name))
+    skipped = [row for row in rows if row.note]
 
-    slower = sum(row[5].endswith("slower") for row in rows)
-    faster = sum(row[5].endswith("faster") for row in rows)
-    lines = [
+    summary = []
+    if slower:
+        summary.append(f"- run time: {len(slower)} slower")
+    if faster:
+        summary.append(f"+ run time: {len(faster)} faster")
+    if not changed:
+        summary.append(f"  run time: unchanged across {len(rows)} benchmarks")
+    else:
+        summary.append(f"  run time: {len(rows) - len(changed)} unchanged")
+
+    out = [
         MARKER,
-        "## Benchmarks",
+        "## Benchmark report",
         "",
-        f"`{head_name}` against `{base_name}`: {slower} slower, {faster} faster,"
-        f" {len(rows) - slower - faster} unchanged or not comparable.",
+        f"**this PR** `{head_name}` at {link(repo_url, head_commit)} vs"
+        f" **baseline** `{base_name}` at {link(repo_url, base_commit)}",
         "",
-        f"| Benchmark | `{base_name}` | `{head_name}` | Change | |",
-        "|---|---:|---:|---:|---|",
+        "```diff",
+        *summary,
+        "```",
+        "",
     ]
-    for _, name, before, after, change, verdict in rows:
-        lines.append(
-            f"| `{name}` | {show(before) if before is not None else '–'}"
-            f" | {show(after) if after is not None else '–'} | {change} | {verdict} |"
-        )
+    if changed:
+        out += [f"### Significant changes ({len(changed)})", "", table(changed), ""]
+    out += [
+        "<sub>Red is slower, green is faster. A delta in parentheses cleared the"
+        " threshold on a measurement below the resolution floor, so it is shown"
+        " without being called a change. † marks a benchmark that could not be"
+        " compared.</sub>",
+        "",
+        "<details>",
+        "<summary>Full results</summary>",
+        "",
+    ]
+    for group in sorted({row.group for row in rows}):
+        out += [f"#### `{group}`", ""]
+        out += [table([row for row in rows if row.group == group]), ""]
     if not rows:
-        lines.append("| no benchmark ran | | | | |")
-    lines += [
+        out += ["No benchmark ran.", ""]
+    for row in skipped:
+        out.append(f"† `{row.group}`: `{row.name}` — {row.note}.")
+    if skipped:
+        out.append("")
+    out += ["</details>", ""]
+
+    def version(run: Run, package: str) -> str:
+        return str(run.machine.get("versions", {}).get(package, "unknown"))
+
+    machine = head.machine or base.machine
+    cpu = machine.get("cpu", {})
+    out += [
+        "<details>",
+        "<summary>Methodology and environment</summary>",
         "",
-        f"Median times, both measured in one job on one runner. A change within"
-        f" ±{threshold:.0%} is reported as the same: a shared runner is noisy, and a"
-        " small difference here is not evidence of one.",
+        "Each benchmark is set up untimed, warmed up, and then called repeatedly with"
+        " the garbage collector off. Its time is the **fastest call**: noise on a"
+        " shared runner only ever adds time, so the minimum is the steadiest estimate"
+        " of what the code costs.",
+        "",
+        f"Both refs were measured in one job on one runner, over {head.rounds}"
+        " interleaved round(s) whose order alternates, taking the best observation"
+        " per benchmark. The runs are pinned to one CPU, numerical libraries are held"
+        " to one thread, and the files the loaders read are in memory. Both refs use"
+        " the same benchmarks and the same locked dependencies. A result is called"
+        f" neutral when it moves less than ±{threshold:.0%}, or when the measurement"
+        f" itself is under {floor * 1e3:g} ms, which a shared CI runner cannot resolve.",
+        "",
+        "| | baseline | this PR |",
+        "| --- | --- | --- |",
+        f"| ref | `{base_name}` | `{head_name}` |",
+        f"| commit | {link(repo_url, base_commit)} | {link(repo_url, head_commit)} |",
     ]
-    return "\n".join(lines) + "\n"
+    for package in PACKAGES:
+        out.append(
+            f"| {package} | {version(base, package)} | {version(head, package)} |"
+        )
+    python = (base.machine.get("python_version"), head.machine.get("python_version"))
+    out += [
+        f"| python | {python[0] or 'unknown'} | {python[1] or 'unknown'} |",
+        "",
+        f"Runner: `{machine.get('system', 'unknown')}-{machine.get('release', '')}"
+        f"-{machine.get('machine', '')}`, {cpu.get('count', 'unknown')} CPUs.",
+        "",
+        "</details>",
+    ]
+    if run_url:
+        out += ["", f"<sub>Produced by [this benchmark run]({run_url}).</sub>"]
+    return "\n".join(out) + "\n"
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("base", type=Path, help="pytest-benchmark JSON of the base")
-    parser.add_argument("head", type=Path, help="pytest-benchmark JSON of the change")
+    parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
+    parser.add_argument("--base", type=Path, nargs="+", required=True)
+    parser.add_argument("--head", type=Path, nargs="+", required=True)
     parser.add_argument("--base-name", default="main")
     parser.add_argument("--head-name", default="PR")
+    parser.add_argument("--base-commit", default="")
+    parser.add_argument("--head-commit", default="")
+    parser.add_argument("--repo-url", default="")
+    parser.add_argument("--run-url", default="")
     parser.add_argument(
         "--threshold",
         type=float,
-        default=0.15,
+        default=0.05,
         help="the relative change below which two times are called the same",
+    )
+    parser.add_argument(
+        "--floor",
+        type=float,
+        default=1e-3,
+        help="the time in seconds below which a change is shown and not called one",
     )
     args = parser.parse_args()
     print(
-        compare(
+        report(
             read(args.base),
             read(args.head),
             base_name=args.base_name,
             head_name=args.head_name,
+            base_commit=args.base_commit,
+            head_commit=args.head_commit,
+            repo_url=args.repo_url,
+            run_url=args.run_url,
             threshold=args.threshold,
+            floor=args.floor,
         ),
         end="",
     )

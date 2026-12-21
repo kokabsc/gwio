@@ -3,6 +3,7 @@
 
 """Synthetic files for the benchmarks, written once a session and never timed."""
 
+from importlib.metadata import version
 from pathlib import Path
 
 import pytest
@@ -13,6 +14,13 @@ from gwio.synthetic import write_gwtc_event, write_lvk_injections
 N_INJECTIONS = 200_000
 N_EVENTS = 8
 N_SAMPLES = 20_000
+
+
+def pytest_benchmark_update_machine_info(config, machine_info) -> None:
+    """Record the versions that were timed, for the report to state."""
+    machine_info["versions"] = {
+        package: version(package) for package in ("gwio", "numpy", "h5py", "pydantic")
+    }
 
 
 @pytest.fixture(scope="session")

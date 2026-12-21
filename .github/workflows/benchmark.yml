@@ -23,6 +23,8 @@ jobs:
     env:
       BASE_REF: ${{ github.base_ref }}
       HEAD_REF: ${{ github.head_ref }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      ROUNDS: 3
     steps:
       - uses: actions/checkout@v7
         with:
@@ -32,32 +34,52 @@ jobs:
         with:
           enable-cache: true
           python-version: "3.13"
-      - name: Install the project
-        run: uv sync --locked --no-default-groups --group bench
 
-      # Both runs use this checkout's benchmarks and this environment's dependencies;
-      # only the installed gwio differs. The base branch's package is installed over
-      # the pull request's, timed, and the pull request's is then put back.
-      - name: Benchmark the base branch
+      # Two environments with the same locked dependencies, which differ in the gwio
+      # they hold: the pull request's in `.venv`, the base branch's in `.venv-base`.
+      # Both runs use this checkout's benchmarks.
+      - name: Install the pull request
+        run: uv sync --locked --no-default-groups --group bench --no-editable
+      - name: Install the base branch
         run: |
           git worktree add ../base "origin/${BASE_REF}"
-          uv pip install --no-deps --reinstall ../base
-          uv run --no-sync python -c "import gwio; print(gwio.__file__)"
-          # A benchmark of something the base branch does not have fails there, and
-          # is reported as new.
-          uv run --no-sync pytest benchmarks --benchmark-only \
-            --benchmark-json=base.json || true
-      - name: Benchmark the pull request
+          uv export --locked --no-default-groups --group bench --no-emit-project \
+            --no-hashes -o requirements-bench.txt > /dev/null
+          uv venv .venv-base
+          uv pip install --python .venv-base -r requirements-bench.txt
+          uv pip install --python .venv-base --no-deps ../base
+          .venv/bin/python -c "import gwio; print('pull request:', gwio.__file__)"
+          .venv-base/bin/python -c "import gwio; print('base:', gwio.__file__)"
+
+      # The refs take turns, and which goes first alternates, so that a runner that
+      # speeds up or slows down over the job does so for both. A benchmark of
+      # something the base branch does not have fails there, and is reported as such.
+      - name: Run the benchmarks
         run: |
-          uv sync --locked --no-default-groups --group bench --reinstall-package gwio
-          uv run --no-sync python -c "import gwio; print(gwio.__file__)"
-          uv run --no-sync pytest benchmarks --benchmark-only \
-            --benchmark-json=head.json
+          mkdir -p .benchmarks
+          for round in $(seq 1 "${ROUNDS}"); do
+            if [ $((round % 2)) -eq 1 ]; then order="base head"; else order="head base"; fi
+            for ref in ${order}; do
+              echo "::group::round ${round}: ${ref}"
+              if [ "${ref}" = base ]; then
+                benchmarks/run.sh .venv-base/bin/python ".benchmarks/base-${round}.json" || true
+              else
+                benchmarks/run.sh .venv/bin/python ".benchmarks/head-${round}.json"
+              fi
+              echo "::endgroup::"
+            done
+          done
 
       - name: Compare
         run: |
-          uv run --no-sync python benchmarks/compare.py base.json head.json \
-            --base-name "${BASE_REF}" --head-name "${HEAD_REF}" > comment.md
+          .venv/bin/python benchmarks/compare.py \
+            --base .benchmarks/base-*.json --head .benchmarks/head-*.json \
+            --base-name "${BASE_REF}" --head-name "${HEAD_REF}" \
+            --base-commit "$(git rev-parse "origin/${BASE_REF}")" \
+            --head-commit "${HEAD_SHA}" \
+            --repo-url "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}" \
+            --run-url "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}" \
+            > comment.md
           cat comment.md >> "${GITHUB_STEP_SUMMARY}"
 
       # One comment a pull request, rewritten on every push. A pull request from a
@@ -68,9 +90,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
         run: |
+          # The marker of the report, or of the first version of it.
           comment=$(gh api "repos/${GITHUB_REPOSITORY}/issues/${PR}/comments" \
             --paginate \
-            --jq '.[] | select(.body | startswith("<!-- gwio-benchmarks -->")) | .id' \
+            --jq '.[] | select(.body | test("^<!-- gwio-benchmark")) | .id' \
             | head -n 1)
           if [ -n "${comment}" ]; then
             gh api --method PATCH \

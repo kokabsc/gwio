@@ -35,7 +35,9 @@ test: check-uv
 	$(UV) run --group test pytest
 
 bench: check-uv
-	$(UV) run --group bench pytest benchmarks --benchmark-only
+	$(UV) sync --locked --inexact --group bench
+	mkdir -p .benchmarks
+	benchmarks/run.sh .venv/bin/python .benchmarks/local.json
 
 lint: check-uv
 	$(UV) run --group dev ruff check

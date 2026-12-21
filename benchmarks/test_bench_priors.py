@@ -13,10 +13,12 @@ N = 200_000
 
 def test_chi_effective_prior(benchmark) -> None:
     rng = np.random.default_rng(0)
-    chi_eff = rng.uniform(-0.95, 0.95, N)
-    q = rng.uniform(0.05, 1.0, N)
+    # The dilogarithm makes this the slowest density by far, so it gets fewer points.
+    n = N // 10
+    chi_eff = rng.uniform(-0.95, 0.95, n)
+    q = rng.uniform(0.05, 1.0, n)
     density = benchmark(priors.chi_effective_prior, chi_eff, q)
-    assert density.shape == (N,)
+    assert density.shape == (n,)
 
 
 def test_aligned_spin_prior(benchmark) -> None:
