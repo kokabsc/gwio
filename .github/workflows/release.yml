@@ -1,9 +1,11 @@
 name: Release
 
+# A release published on GitHub, not the push of a tag: the tag alone uploads nothing,
+# so it can be moved or deleted until the release is published.
 on:
-  push:
-    tags:
-      - "v*"
+  release:
+    types:
+      - published
 
 permissions:
   contents: read
@@ -19,11 +21,11 @@ jobs:
         uses: astral-sh/setup-uv@v7
         with:
           python-version: "3.13"
-      # The tag names the release and pyproject.toml names the version that is
-      # built: a tag that disagrees with it would publish under another number.
+      # The release's tag names the release and pyproject.toml names the version that
+      # is built: a tag that disagrees with it would publish under another number.
       - name: Check the tag against the version
         env:
-          TAG: ${{ github.ref_name }}
+          TAG: ${{ github.event.release.tag_name }}
         run: |
           version=$(uv version --short)
           if [ "${TAG#v}" != "${version}" ]; then
