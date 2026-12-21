@@ -1,90 +1,55 @@
-<p align="center">
+<div align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/kokabsc/gwio/main/docs/assets/gwio-logo-on-dark.svg">
-    <img alt="gwio" src="https://raw.githubusercontent.com/kokabsc/gwio/main/docs/assets/gwio-logo-on-light.svg" width="360">
+    <!-- Dark mode image -->
+    <source srcset="https://raw.githubusercontent.com/kokabsc/gwio/main/docs/assets/gwio-logo-on-dark.svg" media="(prefers-color-scheme: dark)">
+    <!-- Light mode image -->
+    <source srcset="https://raw.githubusercontent.com/kokabsc/gwio/main/docs/assets/gwio-logo-on-light.svg" media="(prefers-color-scheme: light)">
+    <!-- Fallback image -->
+    <img src="https://raw.githubusercontent.com/kokabsc/gwio/main/docs/assets/gwio-logo-on-light.svg" alt="gwio logo" width="360">
   </picture>
+</div>
+
+<h2 align="center">
+Extensible loaders for gravitational-wave injection campaigns and GWTC posterior samples
+</h2>
+
+<p align="center">
+  <a href="https://gwio.readthedocs.io/en/latest/installation.html"><b>Installation</b></a> |
+  <a href="https://gwio.readthedocs.io/"><b>Documentation</b></a> |
+  <a href="https://github.com/kokabsc/gwio#citing-gwio"><b>Citing gwio</b></a>
 </p>
 
-# gwio
+<p align="center">
+  <img src="https://img.shields.io/github/license/kokabsc/gwio?logo=open-source-initiative&logoColor=white&color=blue" alt="License">
+  <img src="https://img.shields.io/pypi/v/gwio" alt="PyPI Version">
+  <a href="https://gwio.readthedocs.io/en/latest/?badge=latest">
+    <img src="https://img.shields.io/readthedocs/gwio?logo=Read-the-Docs" alt="Documentation Status">
+  </a>
+  <a href="https://github.com/kokabsc/gwio/actions/workflows/ci.yml">
+    <img src="https://github.com/kokabsc/gwio/actions/workflows/ci.yml/badge.svg" alt="CI">
+  </a>
+</p>
 
-Extensible loaders for gravitational-wave injection campaigns and GWTC posterior
-samples. A loader is a validated [Pydantic](https://docs.pydantic.dev) configuration,
-writable to JSON, and a `load()` that returns NumPy arrays. Priors are handled when
-the configuration says so and never otherwise.
+## Overview
 
-## Install
+gwio reads the two kinds of data released with the Gravitational-Wave Transient Catalog (GWTC): the injection campaigns that measure a search's sensitivity, and the posterior samples of the parameter-estimation releases. A loader is a validated Pydantic configuration, writable to JSON, and a `load()` that returns NumPy arrays, so the same settings can be kept beside a result and read by any framework.
 
-Python 3.11 and newer, from [PyPI](https://pypi.org/project/gwio/). The runtime
-dependencies are `numpy`, `h5py` and `pydantic`.
-
-```bash
-pip install gwio
-```
-
-or, in a project managed by [uv](https://docs.astral.sh/uv/):
-
-```bash
-uv add gwio
-```
-
-More in the [installation page](https://gwio.readthedocs.io/en/latest/installation.html).
-
-## Usage
-
-```python
-import gwio
-
-injections = gwio.LVKInjectionLoader(
-    file="o3_injections.hdf5",
-    parameters=["mass_1_source", "mass_ratio", "redshift"],
-    draw_prior={},
-).load()
-
-catalog = gwio.GWTCLoader(
-    pattern="GWTC-3/*.h5",
-    parameters=["mass_1_source", "mass_ratio", "redshift"],
-    prior={"mass": "flat-detector-components", "distance": "euclidean"},
-).load()
-
-# or, from a JSON file of the same settings:
-catalog = gwio.GWTCLoader.from_json("catalog.json").load()
-```
-
-## Documentation
-
-The documentation is at [gwio.readthedocs.io](https://gwio.readthedocs.io/en/latest/):
-
-- [Installation](https://gwio.readthedocs.io/en/latest/installation.html)
-- [Getting started](https://gwio.readthedocs.io/en/latest/getting_started.html)
-- [Configuration](https://gwio.readthedocs.io/en/latest/configuration.html)
-- [Priors](https://gwio.readthedocs.io/en/latest/priors.html)
-- [Extending the loaders](https://gwio.readthedocs.io/en/latest/extending.html)
-- [Design notes](https://gwio.readthedocs.io/en/latest/design.html)
-- [API reference](https://gwio.readthedocs.io/en/latest/api/loaders.html)
+Priors are handled when the configuration says so and never otherwise: the prior the samples were drawn under can be attached or divided out, and the draw density of an injection set is carried onto the parameters asked for. A new file format is a small subclass of an existing loader, and the runtime dependencies are `numpy`, `h5py` and `pydantic` alone.
 
 ## Contributing
 
-Clone the [repository](https://github.com/kokabsc/gwio), run `uv sync` in the
-checkout, then `make test`. The make targets, hooks, type checking, benchmarks,
-building the documentation and releasing are covered in the
-[developer documentation](https://gwio.readthedocs.io/en/latest/development.html).
+Contributions are welcome. To contribute to gwio, see the [developer documentation](https://gwio.readthedocs.io/en/latest/development.html).
 
-## Citation
+## Citing gwio
 
-If gwio is used in work that is published, cite the software, with the version that
-was used:
+If you use gwio in your research, please cite the software:
 
 ```bibtex
-@software{gwio,
-  author  = {Qazalbash, Meesum},
-  title   = {gwio: Extensible loaders for gravitational-wave injection campaigns
-             and GWTC posterior samples},
-  year    = {2026},
-  version = {0.1.0},
-  url     = {https://github.com/kokabsc/gwio}
+@Misc{gwio2026github,
+  author          = {{Qazalbash}, Meesum},
+  title           = {{gwio}: Extensible loaders for gravitational-wave injection
+                  campaigns and {GWTC} posterior samples},
+  url             = {https://github.com/kokabsc/gwio},
+  year            = 2026
 }
 ```
-
-## License
-
-[Apache-2.0](https://github.com/kokabsc/gwio/blob/main/LICENSE).
