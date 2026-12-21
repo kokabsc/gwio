@@ -9,12 +9,13 @@ space := $(empty) $(empty)
 GROUP_FLAGS := $(addprefix --group ,$(subst $(comma),$(space),$(GROUP)))
 
 .DEFAULT_GOAL := help
-.PHONY: help install uninstall test lint typecheck hooks docs docs-serve build clean cache_clean check-uv
+.PHONY: help install uninstall test bench lint typecheck hooks docs docs-serve build clean cache_clean check-uv
 
 help:
 	@echo "make install      sync the environment from uv.lock (GROUP=dev,docs)"
 	@echo "make uninstall    remove $(TARGET) from the environment"
 	@echo "make test         run the test suite"
+	@echo "make bench        run the benchmarks"
 	@echo "make lint         ruff check and ruff format --check"
 	@echo "make typecheck    ty check"
 	@echo "make hooks        run every prek hook on every file"
@@ -32,6 +33,9 @@ uninstall: check-uv
 
 test: check-uv
 	$(UV) run --group test pytest
+
+bench: check-uv
+	$(UV) run --group bench pytest benchmarks --benchmark-only
 
 lint: check-uv
 	$(UV) run --group dev ruff check

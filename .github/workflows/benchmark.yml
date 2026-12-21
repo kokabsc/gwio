@@ -1,0 +1,81 @@
+name: Benchmarks
+
+on:
+  pull_request:
+    types:
+      - opened
+      - synchronize
+      - reopened
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  benchmark:
+    name: Benchmark against the base branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      BASE_REF: ${{ github.base_ref }}
+      HEAD_REF: ${{ github.head_ref }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+          python-version: "3.13"
+      - name: Install the project
+        run: uv sync --locked --no-default-groups --group bench
+
+      # Both runs use this checkout's benchmarks and this environment's dependencies;
+      # only the installed gwio differs. The base branch's package is installed over
+      # the pull request's, timed, and the pull request's is then put back.
+      - name: Benchmark the base branch
+        run: |
+          git worktree add ../base "origin/${BASE_REF}"
+          uv pip install --no-deps --reinstall ../base
+          uv run --no-sync python -c "import gwio; print(gwio.__file__)"
+          # A benchmark of something the base branch does not have fails there, and
+          # is reported as new.
+          uv run --no-sync pytest benchmarks --benchmark-only \
+            --benchmark-json=base.json || true
+      - name: Benchmark the pull request
+        run: |
+          uv sync --locked --no-default-groups --group bench --reinstall-package gwio
+          uv run --no-sync python -c "import gwio; print(gwio.__file__)"
+          uv run --no-sync pytest benchmarks --benchmark-only \
+            --benchmark-json=head.json
+
+      - name: Compare
+        run: |
+          uv run --no-sync python benchmarks/compare.py base.json head.json \
+            --base-name "${BASE_REF}" --head-name "${HEAD_REF}" > comment.md
+          cat comment.md >> "${GITHUB_STEP_SUMMARY}"
+
+      # One comment a pull request, rewritten on every push. A pull request from a
+      # fork has a read-only token and gets the job summary alone.
+      - name: Comment on the pull request
+        if: github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          comment=$(gh api "repos/${GITHUB_REPOSITORY}/issues/${PR}/comments" \
+            --paginate \
+            --jq '.[] | select(.body | startswith("<!-- gwio-benchmarks -->")) | .id' \
+            | head -n 1)
+          if [ -n "${comment}" ]; then
+            gh api --method PATCH \
+              "repos/${GITHUB_REPOSITORY}/issues/comments/${comment}" \
+              -F body=@comment.md > /dev/null
+          else
+            gh pr comment "${PR}" --repo "${GITHUB_REPOSITORY}" --body-file comment.md
+          fi
