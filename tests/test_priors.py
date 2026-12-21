@@ -15,9 +15,11 @@ from gwio import ConfigurationError, PriorConfig
 from gwio.cosmology import get_cosmology
 from gwio.priors import (
     aligned_spin_prior,
+    chi_effective_chi_p_prior,
     chi_effective_prior,
     chirp_mass_jacobian,
     dilog,
+    dilog_complex,
     log_pe_prior,
     mass_pair,
 )
@@ -311,7 +313,17 @@ def test_flat_and_column_routes():
         ({"spin": "component"}, ("chi_eff",), "conditional on the mass ratio"),
         ({"spin": "component"}, ("chi_eff", "a_1"), "not both"),
         ({"spin": "component"}, ("chi_1", "a_1"), "not both"),
-        ({"spin": "component"}, ("chi_p",), "not implemented"),
+        ({"spin": "component"}, ("chi_p",), "jointly with 'chi_eff' only"),
+        (
+            {"spin": "component"},
+            ("mass_1", "mass_ratio", "chi_eff", "chi_p", "a_1"),
+            "not both",
+        ),
+        (
+            {"mass": "flat-detector-components"},
+            ("mass_1", "log_mass_1", "mass_2"),
+            "one mass twice",
+        ),
         ({"spin": "component"}, ("spin_1x",), "Cartesian"),
     ],
 )
@@ -325,3 +337,128 @@ def test_prior_is_minus_infinity_outside_its_support():
     samples = np.array([[0.5], [1.5]])
     log_prior = log_pe_prior(PriorConfig(spin="component"), samples, ("chi_1",))
     assert np.isfinite(log_prior[0]) and log_prior[1] == -np.inf
+
+
+def test_dilog_complex_special_values_and_identities():
+    zeta2 = np.pi**2 / 6
+    special = dilog_complex(np.array([0.0, 1.0, -1.0, 0.5]))
+    expected = [0.0, zeta2, -zeta2 / 2, zeta2 / 2 - np.log(2) ** 2 / 2]
+    np.testing.assert_allclose(special, expected, atol=1e-14)
+    # Li2(i) = -pi^2/48 + i G, with G Catalan's constant.
+    assert dilog_complex(np.array(1j))[()] == pytest.approx(
+        -(np.pi**2) / 48 + 0.915965594177219j, abs=1e-14
+    )
+    rng = np.random.default_rng(0)
+    scale = 10.0 ** rng.uniform(-2, 2, 20_000)
+    z = (rng.normal(size=20_000) + 1j * rng.normal(size=20_000)) * scale
+    # Reflection and inversion, each mapping one region of the plane onto another.
+    np.testing.assert_allclose(
+        dilog_complex(z) + dilog_complex(1 - z),
+        zeta2 - np.log(z) * np.log(1 - z),
+        atol=1e-11,
+    )
+    np.testing.assert_allclose(
+        dilog_complex(z) + dilog_complex(1 / z),
+        -zeta2 - 0.5 * np.log(-z) ** 2,
+        atol=1e-11,
+    )
+    x = np.linspace(-30, 0.99, 2001)
+    np.testing.assert_allclose(dilog_complex(x).real, dilog(x), atol=1e-12)
+    np.testing.assert_allclose(dilog_complex(x).imag, 0.0, atol=1e-12)
+
+
+def _chi_p(a1, cos1, a2, cos2, q):
+    return np.maximum(
+        a1 * np.sqrt(1 - cos1**2),
+        q * (3 + 4 * q) / (4 + 3 * q) * a2 * np.sqrt(1 - cos2**2),
+    )
+
+
+@pytest.mark.parametrize(("q", "amax"), [(1.0, 1.0), (0.4, 1.0), (0.7, 0.8)])
+def test_joint_effective_precessing_prior_matches_draws(q, amax):
+    rng = np.random.default_rng(2)
+    n = N // 4
+    a1, a2 = rng.uniform(0, amax, n), rng.uniform(0, amax, n)
+    cos1, cos2 = rng.uniform(-1, 1, n), rng.uniform(-1, 1, n)
+    chi_eff = (a1 * cos1 + q * a2 * cos2) / (1 + q)
+    chi_p = _chi_p(a1, cos1, a2, cos2, q)
+    density = chi_effective_chi_p_prior(chi_eff, chi_p, q, amax)
+    assert np.all(np.isfinite(density)) and np.all(density >= 0)
+    assert (density > 0).mean() > 0.999
+    # The density is normalised, so the mean of 1_B / p over its own draws is vol(B).
+    for (e_low, e_high), (p_low, p_high) in [
+        ((-0.2, 0.2), (0.2, 0.6)),
+        ((0.05, 0.35), (0.3, 0.8)),
+        ((-0.4, -0.1), (0.1, 0.5)),
+    ]:
+        box = [amax * v for v in (e_low, e_high, p_low, p_high)]
+        inside = (
+            (chi_eff > box[0])
+            & (chi_eff < box[1])
+            & (chi_p > box[2])
+            & (chi_p < box[3])
+            & (density > 0)
+        )
+        assert inside.sum() > 300
+        estimate = np.where(inside, 1.0 / np.where(inside, density, 1.0), 0.0).mean()
+        volume = (box[1] - box[0]) * (box[3] - box[2])
+        assert estimate == pytest.approx(volume, rel=0.05)
+    outside = chi_effective_chi_p_prior(
+        np.array([0.0, 1.01 * amax]), np.array([1.01 * amax, 0.2]), q, amax
+    )
+    assert np.all(outside == 0.0)
+
+
+def test_joint_prior_marginalises_to_the_effective_spin_prior():
+    q = 0.6
+    chi_p = np.linspace(0.0, 1.0, 20_001)[1:-1]
+    for chi_eff in (-0.3, 0.05, 0.4):
+        joint = chi_effective_chi_p_prior(np.full_like(chi_p, chi_eff), chi_p, q)
+        marginal = chi_effective_prior(np.array([chi_eff]), q)[0]
+        assert trapezoid(joint, chi_p) == pytest.approx(marginal, rel=2e-3)
+
+
+def test_effective_and_precessing_spin_prior_in_the_pe_route():
+    rng = np.random.default_rng(3)
+    n = 500
+    q = rng.uniform(0.2, 1.0, n)
+    chi_eff, chi_p = rng.uniform(-0.3, 0.3, n), rng.uniform(0.1, 0.6, n)
+    samples = np.column_stack([rng.uniform(20, 60, n), q, chi_eff, chi_p])
+    log_prior = log_pe_prior(
+        PriorConfig(spin="component", spin_amax=0.9),
+        samples,
+        ("mass_1", "mass_ratio", "chi_eff", "chi_p"),
+    )
+    np.testing.assert_allclose(
+        log_prior, np.log(chi_effective_chi_p_prior(chi_eff, chi_p, q, 0.9))
+    )
+
+
+@pytest.mark.parametrize(
+    ("linear", "logged"),
+    [
+        (("mass_1_source", "mass_ratio", "redshift"), ("log_mass_1_source",)),
+        (("mass_1", "mass_2", "redshift"), ("log_mass_1", "log_mass_2")),
+        (("mass_1_source", "mass_2_source", "redshift"), ("log_mass_2_source",)),
+    ],
+)
+def test_logarithmic_masses_carry_the_factor_of_the_mass(linear, logged):
+    rng = np.random.default_rng(4)
+    n = 200
+    m1 = rng.uniform(20, 60, n)
+    second = rng.uniform(0.2, 1.0, n)
+    if "mass_ratio" not in linear:
+        second = second * m1
+    samples = np.column_stack([m1, second, rng.uniform(0.05, 0.8, n)])
+    prior = PriorConfig(mass="flat-detector-components", distance="comoving")
+    reference = log_pe_prior(prior, samples, linear)
+    names = [f"log_{name}" if f"log_{name}" in logged else name for name in linear]
+    columns = [i for i, name in enumerate(names) if name.startswith("log_")]
+    in_logs = samples.copy()
+    in_logs[:, columns] = np.log(samples[:, columns])
+    np.testing.assert_allclose(
+        log_pe_prior(prior, in_logs, names),
+        reference + np.log(samples[:, columns]).sum(axis=1),
+    )
+    # Stated flat, a prior is flat over the parameters as they are named.
+    assert np.all(log_pe_prior(PriorConfig(flat=True), in_logs, names) == 0.0)

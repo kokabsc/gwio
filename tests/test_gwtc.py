@@ -354,3 +354,21 @@ def test_prior_not_defined_over_the_parameters_is_refused(gwtc_pattern):
             parameters=["mass_1_source", "mass_ratio"],
             prior={"mass": "flat-detector-components"},
         ).load()
+
+
+def test_logarithmic_mass_and_precessing_spin(gwtc_pattern):
+    prior = {"mass": "flat-detector-components", "spin": "component"}
+    spins = ["mass_ratio", "chi_eff", "chi_p", "redshift"]
+    linear = GWTCLoader(
+        pattern=gwtc_pattern, parameters=["mass_1_source", *spins], prior=prior
+    ).load()
+    logged = GWTCLoader(
+        pattern=gwtc_pattern, parameters=["log_mass_1_source", *spins], prior=prior
+    ).load()
+    for a, b in zip(linear, logged, strict=True):
+        assert b.parameters[0] == "log_mass_1_source"
+        np.testing.assert_allclose(b.samples[:, 0], np.log(a.samples[:, 0]))
+        np.testing.assert_allclose(b.samples[:, 1:], a.samples[:, 1:])
+        assert np.all(np.isfinite(a.log_prior))
+        # Over log m the density is m times what it is over m.
+        np.testing.assert_allclose(b.log_prior, a.log_prior + b.samples[:, 0])

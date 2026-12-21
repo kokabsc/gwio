@@ -23,12 +23,18 @@ from ._coordinates import (
     CARTESIAN_SPINS,
     check_spin_names,
     chirp_mass_jacobian,
+    linear_names,
+    LOG_MASSES,
     mass_pair,
     MassPair,
     names_of,
     SPINS,
 )
-from ._spins import aligned_spin_prior, chi_effective_prior
+from ._spins import (
+    aligned_spin_prior,
+    chi_effective_chi_p_prior,
+    chi_effective_prior,
+)
 
 
 Getter = Callable[[str], np.ndarray | None]
@@ -159,7 +165,11 @@ def _log_spin_prior(
                 )
             first, second = _need(get, pair.first), _need(get, pair.second)
             q = second / first if pair.kind == "components" else second
-            return np.log(chi_effective_prior(_need(get, P.EFFECTIVE_SPIN), q, amax))
+            chi_eff = _need(get, P.EFFECTIVE_SPIN)
+            if P.PRECESSING_SPIN in names:
+                chi_p = _need(get, P.PRECESSING_SPIN)
+                return np.log(chi_effective_chi_p_prior(chi_eff, chi_p, q, amax))
+            return np.log(chi_effective_prior(chi_eff, q, amax))
         cartesian = sorted(set(names) & CARTESIAN_SPINS)
         if cartesian:
             raise ConfigurationError(
@@ -235,6 +245,15 @@ def log_pe_prior(
     if prior.flat:
         return np.zeros(n_samples)
 
+    # A logarithmic mass is worked with as the mass, and the density carried back at
+    # the end: over log m it is m times what it is over m.
+    asked, names = names, linear_names(names)
+    logged = [index for index, name in enumerate(asked) if name in LOG_MASSES]
+    log_masses = samples[:, logged].sum(axis=1)
+    if logged:
+        samples = samples.copy()
+        samples[:, logged] = np.exp(samples[:, logged])
+
     def get(name: str) -> np.ndarray | None:
         return samples[:, names.index(name)] if name in names else None
 
@@ -246,4 +265,4 @@ def log_pe_prior(
         log_prior = log_prior + _log_mass_prior(prior.mass, get, names, cosmology)
     if prior.spin is not None:
         log_prior = log_prior + _log_spin_prior(get, names, n_samples, prior.spin_amax)
-    return log_prior
+    return log_prior + log_masses

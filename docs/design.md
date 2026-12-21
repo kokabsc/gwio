@@ -99,10 +99,16 @@ its setup.
 **Relative paths are relative to the working directory**, as in Python, not to the
 JSON file. One rule for a path however it was given.
 
-**`chi_p` is not supported.** Its induced prior is known in closed form jointly with
-`chi_eff` (Iwaya et al., arXiv:2312.08453), and GWFlex carries it. It is a large
-piece of code built on a complex dilogarithm, and was left out of a first version on
-purpose; the `column` route covers it in the meantime.
+**`chi_p` is supported beside `chi_eff` only.** Its induced prior is known in closed
+form jointly with `chi_eff` (Iwaya et al., arXiv:2312.08453), and that is the form
+carried here, from GWFlex. It is built on a complex dilogarithm, which is written in
+NumPy for the same reason the real one is: SciPy would be a dependency for one
+function. `chi_p` alone has no closed form here, and the `column` route covers it.
+
+**A logarithmic mass is the mass, relabelled at the end.** `log_mass_1_source` and its
+three siblings are read and derived as the masses they are logarithms of, through the
+same six mass pairs, and only the last step differs: the value is the logarithm and a
+density gains the factor of the mass. No mass pair had to be written twice for it.
 
 **An unstated spin is integrated out of a draw density under an assumption.** The
 alternative, returning the joint density and leaving the marginalisation to the
