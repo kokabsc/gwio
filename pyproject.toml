@@ -34,6 +34,12 @@ dependencies = [
     "pydantic>=2.7",
 ]
 
+[project.urls]
+Changelog = "https://github.com/kokabsc/gwio/blob/main/CHANGELOG.md"
+Documentation = "https://github.com/kokabsc/gwio/tree/main/docs"
+Issues = "https://github.com/kokabsc/gwio/issues"
+Repository = "https://github.com/kokabsc/gwio"
+
 [dependency-groups]
 dev = [
     "prek>=0.2.30",
