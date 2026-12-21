@@ -32,10 +32,14 @@ from .gwtc import (
     Catalog as Catalog,
     CatalogConfig as CatalogConfig,
     CatalogLoader as CatalogLoader,
+    EventLoader as EventLoader,
     EventOverride as EventOverride,
     EventPosterior as EventPosterior,
     GWTCConfig as GWTCConfig,
+    GWTCEventConfig as GWTCEventConfig,
+    GWTCEventLoader as GWTCEventLoader,
     GWTCLoader as GWTCLoader,
+    PosteriorConfig as PosteriorConfig,
     StackedCatalog as StackedCatalog,
 )
 from .injections import (

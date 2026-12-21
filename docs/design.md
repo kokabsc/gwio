@@ -90,6 +90,15 @@ now the argument of `register_loader("name")` and of `loader_from_json(path, "na
 and a file holds a configuration's fields alone. The built-in names are the members of
 `gwio.LoaderKind`, so a call that names one of them is checked where it is written.
 
+**One event has a loader of its own.** A catalogue loader already reads one event
+with `load_event(name)`, and a second loader could look like a duplicate. It is there
+for the caller who has one file and wants the event from `load()`, as every loader
+gives its data, from a configuration that says `file` and has no `events` to leave
+empty. The two do not share a base class, a catalogue's `load()` returning a
+`Catalog`, but they share the pipeline, `read_posterior`, and the settings,
+`PosteriorConfig`; the samples kept depend on the seed and the event's name alone, so
+both return the same event from the same file.
+
 **A decorator, not entry points, for registration.** Entry points would let an
 installed package register loaders without being imported. They also make
 registration depend on packaging metadata, which is harder to test and to see. An

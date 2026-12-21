@@ -327,6 +327,7 @@ def test_loader_kind_enumerates_the_built_in_loaders(injection_file, gwtc_patter
     kinds = {kind: gwio.get_loader_class(kind) for kind in gwio.LoaderKind}
     assert kinds == {
         gwio.LoaderKind.GWTC: gwio.GWTCLoader,
+        gwio.LoaderKind.GWTC_EVENT: gwio.GWTCEventLoader,
         gwio.LoaderKind.LVK_INJECTIONS: gwio.LVKInjectionLoader,
     }
     # Every member is registered, and a member is the string it is registered under.

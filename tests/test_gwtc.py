@@ -372,3 +372,95 @@ def test_logarithmic_mass_and_precessing_spin(gwtc_pattern):
         assert np.all(np.isfinite(a.log_prior))
         # Over log m the density is m times what it is over m.
         np.testing.assert_allclose(b.log_prior, a.log_prior + b.samples[:, 0])
+
+
+# ---------------------------------------------------------------- one event
+
+
+def _file(gwtc_dir, event="GW190521_074359"):
+    (path,) = gwtc_dir.glob(f"*{event}*")
+    return path
+
+
+def test_single_event_is_the_catalogue_s_event(gwtc_dir, gwtc_pattern):
+    settings = {"parameters": PARAMETERS, "prior": STANDARD, "max_samples": 100}
+    event = gwio.GWTCEventLoader(file=_file(gwtc_dir), **settings).load()
+    assert isinstance(event, EventPosterior)
+    assert event.name == "GW190521_074359" and len(event) == 100
+    assert event.parameters == tuple(PARAMETERS)
+    assert event.metadata["n_available"] == 400
+    # Sample for sample what the catalogue loader keeps of the same file.
+    same = GWTCLoader(pattern=gwtc_pattern, **settings).load_event(event.name)
+    np.testing.assert_array_equal(event.samples, same.samples)
+    np.testing.assert_array_equal(event.log_prior, same.log_prior)
+
+
+def test_single_event_name_and_dataset(gwtc_dir, tmp_path):
+    path = _file(gwtc_dir)
+    loader = gwio.GWTCEventLoader(file=path, parameters=["redshift"])
+    assert loader.event_name() == "GW190521_074359"
+    plain = gwio.GWTCEventLoader(
+        file=path, parameters=["redshift"], event_name_regex=None
+    )
+    assert plain.event_name() == path.stem
+    named = gwio.GWTCEventLoader(file=path, parameters=["redshift"], name="mine")
+    event = named.load()
+    assert event.name == "mine" and event.log_prior is None
+    np.testing.assert_array_equal(
+        event["redshift"], _raw(gwtc_dir, "GW1905", "redshift")
+    )
+    # The name is part of what the samples kept are drawn with.
+    thinned = {"file": path, "parameters": ["redshift"], "max_samples": 50}
+    a = gwio.GWTCEventLoader(**thinned).load()
+    b = gwio.GWTCEventLoader(**thinned, name="mine").load()
+    assert not np.array_equal(a.samples, b.samples)
+    with pytest.raises(DataError):
+        gwio.GWTCEventLoader(
+            file=path, parameters=["redshift"], datasets=["nowhere/posterior_samples"]
+        ).load()
+
+
+def test_single_event_configuration(gwtc_dir, tmp_path):
+    path = _file(gwtc_dir)
+    with pytest.raises(ValueError, match="file"):
+        gwio.GWTCEventLoader(file=tmp_path / "absent.h5", parameters=["redshift"])
+    with pytest.raises(ValueError, match="events"):
+        gwio.GWTCEventLoader(file=path, parameters=["redshift"], events={})
+    with pytest.raises(ValueError, match="no `prior` is configured"):
+        gwio.GWTCEventLoader(
+            file=path, parameters=["redshift"], prior_handling="resample"
+        )
+    loader = gwio.GWTCEventLoader(
+        file=path, parameters=PARAMETERS, prior=STANDARD, prior_handling="resample"
+    )
+    event = loader.load()
+    assert event.reweighted and np.all(event.log_prior == 0)
+    # JSON, by class and by name.
+    loader.config.to_json(tmp_path / "event.json")
+    again = gwio.GWTCEventLoader.from_json(tmp_path / "event.json")
+    assert again.config == loader.config
+    by_name = gwio.loader_from_json(tmp_path / "event.json", gwio.LoaderKind.GWTC_EVENT)
+    assert isinstance(by_name, gwio.GWTCEventLoader)
+    np.testing.assert_array_equal(by_name.load().samples, event.samples)
+
+
+def test_event_loader_of_another_format():
+    from contextlib import contextmanager
+
+    class Config(gwio.PosteriorConfig):
+        n: int
+
+    class InMemory(gwio.EventLoader[Config]):
+        config_class = Config
+
+        def event_name(self):
+            return "GW-A"
+
+        @contextmanager
+        def open_event(self):
+            x = np.linspace(1.0, 2.0, self.config.n)
+            yield gwio.Table.from_columns({"mass": x}, where="memory")
+
+    event = InMemory(n=40, parameters=["mass"], prior={"flat": True}).load()
+    assert event.name == "GW-A" and event.samples.shape == (40, 1)
+    np.testing.assert_array_equal(event.log_prior, np.zeros(40))

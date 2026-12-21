@@ -186,6 +186,14 @@ print(catalog.stack().samples.shape)
 `open_event` also receives the event's `dataset` override from the configuration's
 `events`; a format with no notion of datasets ignores it, as this one does.
 
+### One event, not a catalogue
+
+A format with a single event subclasses {py:class}`~gwio.EventLoader` over a
+{py:class}`~gwio.PosteriorConfig`, the settings a catalogue has without its `events`.
+The hooks are `event_name()` and `open_event()`, neither taking an argument, and
+`load()` returns the {py:class}`~gwio.EventPosterior`. {py:class}`~gwio.GWTCEventLoader`
+is the one this package has.
+
 ### A prior the configuration cannot name
 
 The optional hook of a catalogue loader is `log_prior`, which evaluates a configured

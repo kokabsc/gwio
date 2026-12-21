@@ -96,6 +96,7 @@ class LoaderKind(enum.StrEnum):
     """
 
     GWTC = "gwtc"
+    GWTC_EVENT = "gwtc-event"
     LVK_INJECTIONS = "lvk-injections"
 
 

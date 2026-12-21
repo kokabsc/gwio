@@ -9,9 +9,17 @@ Catalogues of event posteriors: the loaders, their configuration and what they r
 
 .. autoclass:: GWTCConfig
 
+.. autoclass:: GWTCEventLoader
+
+.. autoclass:: GWTCEventConfig
+
 .. autoclass:: CatalogLoader
 
 .. autoclass:: CatalogConfig
+
+.. autoclass:: EventLoader
+
+.. autoclass:: PosteriorConfig
 
 .. autoclass:: EventOverride
 
@@ -25,6 +33,8 @@ Catalogues of event posteriors: the loaders, their configuration and what they r
 
 ```{eval-rst}
 .. currentmodule:: gwio.gwtc
+
+.. autofunction:: read_posterior
 
 .. autodata:: GWTC_DATASETS
 

@@ -108,6 +108,16 @@ One event can be read without the rest:
 event = loader.load_event("GW190521_074359")
 ```
 
+Or, when one file is all there is, by a loader of its own, whose `load()` returns the
+event and not a catalogue:
+
+```python
+event = gwio.GWTCEventLoader(
+    file="IGWN-GWTC3p0-v1-GW190521_074359_PEDataRelease.h5",
+    parameters=["mass_1_source", "mass_ratio", "redshift"],
+).load()
+```
+
 Events do not hold the same number of samples. They are kept as they are until you
 ask for rectangular arrays, and then the padding is `nan` and a mask says where it
 is:

@@ -56,11 +56,15 @@ nitpick_ignore_regex = [
     ("py:class", r"pathlib\._local\.Path"),
     ("py:class", r"FieldInfo|MinLen|NoneType|PydanticUndefined|Gt|AfterValidator"),
     ("py:class", r"gwio(\.\w+)*\._\w+(\.\w+)*"),
-    ("py:class", r"(gwio(\.\w+)*\.)?(ConfigT|DataT|LoaderT)"),
+    ("py:class", r"(gwio(\.\w+)*\.)?(ConfigT|EventConfigT|DataT|LoaderT)"),
     ("py:class", r"numpy\.random\._generator\.Generator"),
-    ("py:obj", r"gwio(\.\w+)*\.(ConfigT|DataT|LoaderT)"),
+    ("py:obj", r"gwio(\.\w+)*\.(ConfigT|EventConfigT|DataT|LoaderT)"),
     ("py:exc", r"pydantic\..*"),
 ]
+# `FilePath` is `Annotated[Path, PathType("file")]`, and a signature's `"file"` is looked
+# up as a name: it matches the `file` field of every configuration that has one. That
+# ambiguity, and it alone, is `ref.python`; a reference that is not found still fails.
+suppress_warnings = ["ref.python"]
 # A function is named as the docstring names it, which writes a call where it means one.
 add_function_parentheses = False
 
