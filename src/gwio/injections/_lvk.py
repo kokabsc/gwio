@@ -10,7 +10,7 @@ from typing import ClassVar
 import numpy as np
 
 from ..errors import DataError, InvalidDataError
-from ..loader import register_loader
+from ..loader import LoaderKind, register_loader
 from ..parameters import Parameters as P
 from ..tables import open_hdf5_table, Table
 from ._base import Campaign, InjectionLoader
@@ -89,7 +89,7 @@ def lvk_log_draw_density(table: Table) -> tuple[np.ndarray, str]:
     )
 
 
-@register_loader
+@register_loader(LoaderKind.LVK_INJECTIONS)
 class LVKInjectionLoader(InjectionLoader[LVKInjectionConfig]):
     """Loads an LVK sensitivity-estimate HDF5 file.
 

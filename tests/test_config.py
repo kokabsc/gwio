@@ -75,8 +75,9 @@ def test_injection_config_validation(injection_file):
         build(nonfinite="ignore")
     with pytest.raises(ValidationError, match="greater than 0"):
         build(total_generated=0)
-    with pytest.raises(ValidationError, match="lvk-injections"):
-        build(kind="gwtc")
+    # A configuration does not name its loader: the name is the registry's.
+    with pytest.raises(ValidationError, match="kind"):
+        build(kind="lvk-injections")
     assert build(detection=None).detection is None
     assert build().detection == DetectionConfig(ifar_threshold_yr=1.0)
     assert build(cuts={"redshift": [None, 1.0]}).cuts == {"redshift": (None, 1.0)}
@@ -159,9 +160,10 @@ def test_json_round_trip(tmp_path, injection_file):
     )
     path = tmp_path / "injections.json"
     config.to_json(path)
-    assert json.loads(path.read_text())["kind"] == "lvk-injections"
+    assert "kind" not in json.loads(path.read_text())
     assert LVKInjectionConfig.from_json(path) == config
-    loader = gwio.loader_from_json(path)
+    assert gwio.LVKInjectionLoader.from_json(path).config == config
+    loader = gwio.loader_from_json(path, gwio.LoaderKind.LVK_INJECTIONS)
     assert isinstance(loader, gwio.LVKInjectionLoader) and loader.config == config
 
 
@@ -180,11 +182,10 @@ def test_json_validation_error_names_the_field(tmp_path, injection_file):
     path = tmp_path / "injections.json"
     path.write_text(
         json.dumps({
-            "kind": "lvk-injections",
             "file": str(injection_file),
             "parameters": PARAMETERS,
             "detection": {"ifar_threshold": 1.0},
         })
     )
     with pytest.raises(ValidationError, match="detection.ifar_threshold"):
-        gwio.loader_from_json(path)
+        gwio.loader_from_json(path, "lvk-injections")

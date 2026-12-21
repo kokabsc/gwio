@@ -25,8 +25,8 @@ class GWIOError(ValueError):
 
 class ConfigurationError(GWIOError):
     """A configuration that is well-formed but cannot be acted on: a JSON file that is
-    not an object, a ``kind`` no loader is registered under, two settings that
-    contradict one another.
+    not an object, a name no loader is registered under, two settings that contradict
+    one another.
     """
 
 

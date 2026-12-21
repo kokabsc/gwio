@@ -54,7 +54,7 @@ print(injections.samples.shape, catalog["GW150914"].samples.shape)
 
 | Piece | What it is |
 |---|---|
-| [Loaders and the registry](api/loaders.md) | `Loader`, `LoaderConfig`, and the registry a JSON file's `kind` is dispatched through. |
+| [Loaders and the registry](api/loaders.md) | `Loader`, `LoaderConfig`, and the registry that names loaders. |
 | [Injections](api/injections.md) | `LVKInjectionLoader` and the base every injection loader shares; `InjectionSet`, what they return. |
 | [GWTC catalogues](api/gwtc.md) | `GWTCLoader` and the base every catalogue loader shares; `EventPosterior` and `Catalog`. |
 | [Priors](api/priors.md) | `PriorConfig`, and the densities moved between coordinates. |

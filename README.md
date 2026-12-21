@@ -28,7 +28,7 @@ catalog = gwio.GWTCLoader(
 ).load()
 
 # or, from a JSON file of the same settings:
-catalog = gwio.loader_from_json("catalog.json").load()
+catalog = gwio.GWTCLoader.from_json("catalog.json").load()
 ```
 
 ## Install

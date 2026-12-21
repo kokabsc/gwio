@@ -1,6 +1,6 @@
 # Loaders and the registry
 
-The base classes every loader and configuration derives from, and the registry a JSON file's `kind` is dispatched through. All of it is importable from `gwio`.
+The base classes every loader and configuration derives from, and the registry a loader is asked for by name through. All of it is importable from `gwio`.
 
 ```{eval-rst}
 .. currentmodule:: gwio
@@ -8,6 +8,10 @@ The base classes every loader and configuration derives from, and the registry a
 .. autoclass:: Loader
 
 .. autoclass:: LoaderConfig
+
+.. autoclass:: LoaderKind
+   :members:
+   :undoc-members:
 
 .. autofunction:: register_loader
 
