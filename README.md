@@ -16,9 +16,6 @@ Extensible loaders for gravitational-wave injection campaigns and GWTC posterior
 <p align="center">
   <a href="https://gwio.readthedocs.io/en/latest/installation.html"><b>Installation</b></a> |
   <a href="https://gwio.readthedocs.io/"><b>Documentation</b></a> |
-  <a href="https://gwio.readthedocs.io/en/latest/getting_started.html"><b>Getting started</b></a> |
-  <a href="https://gwio.readthedocs.io/en/latest/configuration.html"><b>Configuration</b></a> |
-  <a href="https://gwio.readthedocs.io/en/latest/extending.html"><b>Extending</b></a> |
   <a href="https://github.com/kokabsc/gwio#citing-gwio"><b>Citing gwio</b></a>
 </p>
 
