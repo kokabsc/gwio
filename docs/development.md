@@ -271,25 +271,28 @@ Only the HTML is built.
 | Documentation | Builds this site with `-W`, on Python 3.13. |
 
 Beside it, `benchmark.yml` runs the [benchmarks](#on-a-pull-request) on every pull
-request, and `release.yml` [publishes a release](#releasing) when a version tag is
-pushed. Dependabot opens pull requests for new versions of the dependencies and of
+request, and `release.yml` [uploads a release](#releasing) to PyPI when one is published on
+GitHub. Dependabot opens pull requests for new versions of the dependencies and of
 the GitHub Actions, monthly.
 
 ## Releasing
 
-A release is a tag.
+A release is a release published on GitHub.
 
 1. Set `version` in `pyproject.toml` to the new number.
 2. Update `CHANGELOG.md`: the changes under a heading of the new version.
 3. Merge that to `main`.
-4. Tag the merged commit `vX.Y.Z` and push the tag:
+4. Publish a GitHub release of the merged commit with the tag `vX.Y.Z`, on the
+   repository's Releases page or with the GitHub CLI:
 
 ```bash
-git tag v0.1.0
-git push origin v0.1.0
+gh release create v0.2.0 --target main --title "gwio 0.2.0" --generate-notes
 ```
 
-The push starts `.github/workflows/release.yml`, which has two jobs. The first stops
+The command creates the tag on `main` and lists the merged pull requests as the notes.
+A draft, or a tag pushed alone, uploads nothing.
+
+Publishing starts `.github/workflows/release.yml`, which has two jobs. The first stops
 if the tag, without its `v`, is not the version in `pyproject.toml`; otherwise it
 builds the sdist and the wheel with `uv build`. The second uploads them to
 [PyPI][pypi] with `uv publish`.
