@@ -20,6 +20,7 @@ Each loader has one configuration model:
 |---|---|---|
 | {py:class}`~gwio.LVKInjectionLoader` | {py:class}`~gwio.LVKInjectionConfig` | `LoaderKind.LVK_INJECTIONS`, `"lvk-injections"` |
 | {py:class}`~gwio.GWTCLoader` | {py:class}`~gwio.GWTCConfig` | `LoaderKind.GWTC`, `"gwtc"` |
+| {py:class}`~gwio.GWTCEventLoader` | {py:class}`~gwio.GWTCEventConfig` | `LoaderKind.GWTC_EVENT`, `"gwtc-event"` |
 
 A loader is built from the model, from a dictionary of its fields, or from the fields
 as keywords. The three are the same loader:
@@ -272,3 +273,36 @@ loader = gwio.GWTCLoader(
 print(loader.event_names())
 print(loader.load_event("GW150914"))
 ```
+
+## Single-event settings
+
+{py:class}`~gwio.GWTCEventLoader` reads one event's file, and its `load()` returns the
+{py:class}`~gwio.EventPosterior` itself. A complete configuration, as JSON:
+
+```{code-block} json
+{
+  "file": "GWTC-3/IGWN-GWTC3p0-v1-GW190521_074359_PEDataRelease_mixed_nocosmo.h5",
+  "parameters": ["mass_1_source", "mass_ratio", "redshift", "chi_eff"],
+  "max_samples": 4096,
+  "prior": {
+    "mass": "flat-detector-components",
+    "distance": "euclidean",
+    "spin": "component"
+  }
+}
+```
+
+`file`
+: The event's file.
+
+`name`
+: The event's name. Left out, it is found in the file's name by `event_name_regex`,
+  as for a catalogue.
+
+`datasets`, `event_name_regex`, `columns`, `max_samples`, `seed`, `prior`, `prior_handling`
+: As for a catalogue. There is no `events`: with one event, what would be an
+  override is the setting itself, so a table other than the default is named in
+  `datasets`.
+
+The samples kept depend on the seed and the event's name, so this is the event a
+catalogue loader returns for the same file and settings, sample for sample.

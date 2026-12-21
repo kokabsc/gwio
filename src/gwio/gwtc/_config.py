@@ -38,10 +38,9 @@ class EventOverride(BaseModel):
     prior: PriorConfig | None = None
 
 
-class CatalogConfig(LoaderConfig):
-    """The settings every catalogue loader shares.
-
-    A concrete loader's configuration subclasses this, and adds where its events are.
+class PosteriorConfig(LoaderConfig):
+    """How an event's posterior samples are read: the settings a catalogue loader and a
+    single-event loader share.
     """
 
     #: The column a parameter is read from, or several to try in order; a parameter
@@ -61,15 +60,6 @@ class CatalogConfig(LoaderConfig):
     #: follow the likelihood over the loaded parameters, and marks the event as
     #: reweighted.
     prior_handling: Literal["attach", "resample"] = "attach"
-    #: Per-event exceptions to the above, by event name.
-    events: dict[str, EventOverride] = Field(default_factory=dict)
-
-    def prior_for(self, event: str) -> PriorConfig | None:
-        """The prior that applies to ``event``: its override where one is given."""
-        override = self.events.get(event)
-        if override is not None and "prior" in override.model_fields_set:
-            return override.prior
-        return self.prior
 
     @model_validator(mode="after")
     def _resampling_needs_a_prior(self) -> Self:
@@ -79,6 +69,23 @@ class CatalogConfig(LoaderConfig):
                 " no `prior` is configured to divide out"
             )
         return self
+
+
+class CatalogConfig(PosteriorConfig):
+    """The settings every catalogue loader shares.
+
+    A concrete loader's configuration subclasses this, and adds where its events are.
+    """
+
+    #: Per-event exceptions to the settings of the catalogue, by event name.
+    events: dict[str, EventOverride] = Field(default_factory=dict)
+
+    def prior_for(self, event: str) -> PriorConfig | None:
+        """The prior that applies to ``event``: its override where one is given."""
+        override = self.events.get(event)
+        if override is not None and "prior" in override.model_fields_set:
+            return override.prior
+        return self.prior
 
 
 #: Where the GWTC parameter-estimation releases keep an event's table, in the order
@@ -95,6 +102,23 @@ GWTC_DATASETS: tuple[str, ...] = (
 GWTC_EVENT_NAME_REGEX = r"GW\d{6}(?:_\d{6})?"
 
 
+def _regex_compiles(pattern: str | None) -> str | None:
+    if pattern is not None:
+        try:
+            re.compile(pattern)
+        except re.error as error:
+            raise ValueError(f"not a regular expression: {error}") from error
+    return pattern
+
+
+def gwtc_event_name(path: Path, regex: str | None) -> str:
+    """The name of the event a file holds: the first match of ``regex`` in the file's
+    name, or the file's name without its suffix where there is no match or no regex.
+    """
+    match = re.search(regex, path.name) if regex is not None else None
+    return match.group(0) if match else path.stem
+
+
 class GWTCConfig(CatalogConfig):
     """A catalogue of GWTC parameter-estimation files, one HDF5 file per event."""
 
@@ -109,15 +133,7 @@ class GWTCConfig(CatalogConfig):
     #: ``None``, or no match, names the event after the file without its suffix.
     event_name_regex: str | None = GWTC_EVENT_NAME_REGEX
 
-    @field_validator("event_name_regex")
-    @classmethod
-    def _compiles(cls, pattern: str | None) -> str | None:
-        if pattern is not None:
-            try:
-                re.compile(pattern)
-            except re.error as error:
-                raise ValueError(f"not a regular expression: {error}") from error
-        return pattern
+    _compiles = field_validator("event_name_regex")(_regex_compiles)
 
     @model_validator(mode="after")
     def _names_its_events(self) -> Self:
@@ -156,12 +172,7 @@ class GWTCConfig(CatalogConfig):
             paths = list(self.files)
         events: dict[str, Path] = {}
         for path in paths:
-            match = (
-                re.search(self.event_name_regex, path.name)
-                if self.event_name_regex is not None
-                else None
-            )
-            name = match.group(0) if match else path.stem
+            name = gwtc_event_name(path, self.event_name_regex)
             if name in events:
                 raise ValueError(
                     f"'{events[name]}' and '{path}' are both named '{name}'; an"
@@ -169,3 +180,33 @@ class GWTCConfig(CatalogConfig):
                 )
             events[name] = path
         return dict(sorted(events.items()))
+
+
+class GWTCEventConfig(PosteriorConfig):
+    """One event of a GWTC parameter-estimation release: a single HDF5 file.
+
+    The settings are those of :class:`GWTCConfig` for one file. There are no
+    per-event overrides: with one event, its ``prior`` and ``datasets`` are stated
+    directly.
+    """
+
+    #: The event's file. It has to exist when the configuration is built.
+    file: FilePath
+    #: The event's name. ``None`` takes it from the file's name, as
+    #: ``event_name_regex`` says.
+    name: Annotated[str, Field(min_length=1)] | None = None
+    #: The tables the file may hold, in order of preference; it is read at the first
+    #: of them it holds.
+    datasets: Annotated[tuple[str, ...], Field(min_length=1)] = GWTC_DATASETS
+    #: A regular expression whose first match in the file's name is the event's
+    #: name, where ``name`` is not given. ``None``, or no match, names the event
+    #: after the file without its suffix.
+    event_name_regex: str | None = GWTC_EVENT_NAME_REGEX
+
+    _compiles = field_validator("event_name_regex")(_regex_compiles)
+
+    def event_name(self) -> str:
+        """The event's name: ``name``, or what the file's name gives."""
+        if self.name is not None:
+            return self.name
+        return gwtc_event_name(self.file, self.event_name_regex)
