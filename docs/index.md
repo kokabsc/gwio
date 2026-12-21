@@ -37,7 +37,7 @@ print(injections.samples.shape, catalog["GW150914"].samples.shape)
 
 ## Where to start
 
-- [Installation](installation.md): with [uv](https://docs.astral.sh/uv/), on Python
+- [Installation](installation.md): from [PyPI](https://pypi.org/project/gwio/), on Python
   3.11 and newer.
 - [Getting started](getting_started.md): loading an injection campaign and a
   catalogue, and what comes back.
