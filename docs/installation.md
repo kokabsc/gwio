@@ -64,39 +64,8 @@ Run anything inside the environment with `uv run`:
 uv run python -c "import gwio; print(gwio.__version__)"
 ```
 
-## Dependency groups
-
-The groups are [PEP 735](https://peps.python.org/pep-0735/) dependency groups. They
-exist in a checkout only and are never installed with the package.
-
-| Group | What it adds | Used for |
-|---|---|---|
-| `test` | `pytest` | running the test suite |
-| `bench` | `test`, and `pytest-benchmark` | running the benchmarks |
-| `dev` | `test`, `ruff`, `ty` and `prek` | development; `uv sync` includes it by default |
-| `docs` | `sphinx`, `myst-parser`, the Read the Docs theme | building this site |
-
-```bash
-uv sync --no-default-groups              # the runtime dependencies alone
-uv sync --no-default-groups --group test # what CI installs
-uv sync --group docs                     # to build the documentation
-```
-
-## Running the tests
-
-```bash
-uv run pytest
-```
-
-The suite writes its own small synthetic files and touches no network.
-
-## Building this site
-
-```bash
-uv run --group docs sphinx-build -W --keep-going -b html docs docs/_build/html
-```
-
-`-W` makes a warning, such as a reference that names nothing, an error.
+The tests, the hooks, the benchmarks and the build of this site are on the
+[Development](development.md) page.
 
 [pypi]: https://pypi.org/project/gwio/
 [uv]: https://docs.astral.sh/uv/
