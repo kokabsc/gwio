@@ -1,14 +1,14 @@
-# gwio
+# GWIO
 
 ```{image} assets/gwio-logo-on-light.svg
-:alt: gwio
+:alt: GWIO
 :class: gwio-logo
 ```
 
 Extensible loaders for gravitational-wave injection campaigns and GWTC posterior
 samples.
 
-gwio reads the two datasets a population analysis starts from, the
+GWIO reads the two datasets a population analysis starts from, the
 parameter-estimation samples of a catalogue of events and the injections of a
 sensitivity campaign, into plain [NumPy](https://numpy.org) arrays. A loader is a
 validated [Pydantic](https://docs.pydantic.dev) configuration, which can be written
@@ -47,7 +47,7 @@ print(injections.samples.shape, catalog["GW150914"].samples.shape)
 - [Extending the loaders](extending.md): the architecture, a custom injection loader,
   a custom catalogue loader, and registering them.
 - [Design notes](design.md): why the package is laid out as it is.
-- [Development](development.md): working on gwio itself, from the tests and the hooks
+- [Development](development.md): working on GWIO itself, from the tests and the hooks
   to a release.
 - The API Reference, the last group of the navigation: one page a module, the
   docstrings as they are written.

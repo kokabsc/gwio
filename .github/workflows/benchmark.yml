@@ -35,7 +35,7 @@ jobs:
           enable-cache: true
           python-version: "3.13"
 
-      # Two environments with the same locked dependencies, which differ in the gwio
+      # Two environments with the same locked dependencies, which differ in the GWIO
       # they hold: the pull request's in `.venv`, the base branch's in `.venv-base`.
       # Both runs use this checkout's benchmarks.
       - name: Install the pull request
