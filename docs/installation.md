@@ -47,15 +47,15 @@ and install the package into it:
 ```bash
 git clone https://github.com/kokabsc/gwio.git
 cd gwio
-uv sync
+uv sync --group test
 ```
 
 `uv sync` creates `.venv`, installs gwio in editable mode with the versions pinned in
-`uv.lock`, and adds the default `dev` group (pytest, ruff, ty and prek). Pick the interpreter
-with `-p`:
+`uv.lock`, and adds the default `dev` group (ruff, ty and prek) and the `test` group (pytest). Pick the
+interpreter with `-p`:
 
 ```bash
-uv sync -p 3.11
+uv sync --group test -p 3.11
 ```
 
 Run anything inside the environment with `uv run`:

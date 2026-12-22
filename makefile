@@ -1,6 +1,6 @@
 UV      := uv
 TARGET  := gwio
-GROUP   ?= dev,docs
+GROUP   ?= dev,docs,test
 
 comma := ,
 empty :=
@@ -12,7 +12,7 @@ GROUP_FLAGS := $(addprefix --group ,$(subst $(comma),$(space),$(GROUP)))
 .PHONY: help install uninstall test bench lint typecheck hooks docs docs-serve build clean cache_clean check-uv
 
 help:
-	@echo "make install      sync the environment from uv.lock (GROUP=dev,docs)"
+	@echo "make install      sync the environment from uv.lock (GROUP=dev,docs,test)"
 	@echo "make uninstall    remove $(TARGET) from the environment"
 	@echo "make test         run the test suite"
 	@echo "make bench        run the benchmarks"

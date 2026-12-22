@@ -46,7 +46,6 @@ dev = [
     "prek>=0.2.30",
     "ruff>=0.8",
     "ty>=1.0",
-    { include-group = "test" },
 ]
 bench = [
     "pytest-benchmark>=5.1.0",
