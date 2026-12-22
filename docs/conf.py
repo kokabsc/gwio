@@ -20,7 +20,7 @@ sys.path.insert(0, os.path.abspath("_ext"))
 from gwio import __version__  # noqa: E402
 
 
-project = "gwio"
+project = "GWIO"
 author = "The GWIO Authors"
 copyright = "2026, The GWIO Authors"  # noqa: A001
 release = __version__

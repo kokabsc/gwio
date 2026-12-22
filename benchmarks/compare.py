@@ -1,4 +1,4 @@
-# Copyright 2026 The gwio Authors
+# Copyright 2026 The GWIO Authors
 # SPDX-License-Identifier: Apache-2.0
 
 """Compare pytest-benchmark results of two refs and write the report as Markdown.

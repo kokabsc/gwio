@@ -1,4 +1,4 @@
-# Copyright 2026 The gwio Authors
+# Copyright 2026 The GWIO Authors
 # SPDX-License-Identifier: Apache-2.0
 
 """How long a catalogue of posterior samples takes to load."""

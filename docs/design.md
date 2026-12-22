@@ -1,6 +1,6 @@
 # Design notes
 
-gwio takes its design from two packages that each load this data for their own
+GWIO takes its design from two packages that each load this data for their own
 inference code, [GWFlex](https://github.com/kokabsc/gwflex) and
 [GWKokab](https://github.com/kokabsc/gwkokab). This page records what was taken from
 each, what was changed, and why.
@@ -17,7 +17,7 @@ each, what was changed, and why.
 | Output | JAX arrays inside the objects its likelihood takes | Lists of NumPy arrays |
 | Dependencies | JAX, Equinox, NumPyro and more | JAX, pandas and more |
 
-## What gwio keeps
+## What GWIO keeps
 
 From GWFlex:
 
@@ -42,7 +42,7 @@ From GWKokab:
   subclasses in place of importing a file by path.
 - **A seed in the configuration**, in place of a JAX key passed to `load`.
 
-## What gwio changes
+## What GWIO changes
 
 **Configuration and loading are separate objects.** In both packages the model has
 the `load` method. Here the model is data only and a loader holds one. The model can
@@ -58,7 +58,7 @@ them.
 
 **Nothing is folded into the prior.** GWFlex returns an "offset" that combines the
 reference prior with the comoving volume element, because its likelihood wants that
-sum. That is a modelling choice of one likelihood. gwio returns the prior density
+sum. That is a modelling choice of one likelihood. GWIO returns the prior density
 alone and leaves the volume element to the population model.
 
 **Prior handling is explicit and off by default.** With no `prior` configured,

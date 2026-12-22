@@ -1,6 +1,6 @@
 # Installation
 
-gwio supports **Python 3.11 and newer** and is published on [PyPI][pypi]. Its runtime
+GWIO supports **Python 3.11 and newer** and is published on [PyPI][pypi]. Its runtime
 dependencies are `numpy`, `h5py` and `pydantic`, and nothing else: the tools that
 test and document the package are development dependency groups, which an
 installation does not include.
@@ -41,7 +41,7 @@ pip install git+https://github.com/kokabsc/gwio.git
 
 ## From a checkout
 
-To work on gwio itself, clone the repository, and let [uv][uv] create the environment
+To work on GWIO itself, clone the repository, and let [uv][uv] create the environment
 and install the package into it:
 
 ```bash
@@ -50,7 +50,7 @@ cd gwio
 uv sync --group test
 ```
 
-`uv sync` creates `.venv`, installs gwio in editable mode with the versions pinned in
+`uv sync` creates `.venv`, installs GWIO in editable mode with the versions pinned in
 `uv.lock`, and adds the default `dev` group (ruff, ty and prek) and the `test` group (pytest). Pick the
 interpreter with `-p`:
 

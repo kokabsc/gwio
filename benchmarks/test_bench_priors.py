@@ -1,4 +1,4 @@
-# Copyright 2026 The gwio Authors
+# Copyright 2026 The GWIO Authors
 # SPDX-License-Identifier: Apache-2.0
 
 """How long the densities and the cosmology take, away from any file."""

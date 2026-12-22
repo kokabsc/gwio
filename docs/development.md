@@ -1,6 +1,6 @@
 # Development
 
-How to work on gwio itself: the environment, the tests, the hooks, the benchmarks,
+How to work on GWIO itself: the environment, the tests, the hooks, the benchmarks,
 this site, and how a release is made. Everything here is run from a checkout of the
 [repository][repo].
 
@@ -15,9 +15,9 @@ cd gwio
 uv sync --group test
 ```
 
-`uv sync` creates `.venv`, installs gwio in editable mode with the versions pinned in
+`uv sync` creates `.venv`, installs GWIO in editable mode with the versions pinned in
 `uv.lock`, and adds the `dev` group, which uv includes by default (ruff, ty and prek),
-and the `test` group, which is pytest. Pick the interpreter with `-p`; gwio supports Python 3.11 and newer:
+and the `test` group, which is pytest. Pick the interpreter with `-p`; GWIO supports Python 3.11 and newer:
 
 ```bash
 uv sync --group test -p 3.11
@@ -58,7 +58,7 @@ run by hand as well. `make` alone lists the targets.
 |---|---|
 | `make help` | Lists the targets; the default. |
 | `make install` | `uv sync --locked` with the groups of `GROUP`, which is `dev,docs,test` unless set, as in `make install GROUP=dev,docs,bench`. |
-| `make uninstall` | Removes gwio from the environment. |
+| `make uninstall` | Removes GWIO from the environment. |
 | `make test` | Runs the test suite with pytest. |
 | `make bench` | Adds the `bench` group to the environment and runs the benchmarks. |
 | `make lint` | `ruff check` and `ruff format --check`. |
@@ -195,7 +195,7 @@ The workflow `.github/workflows/benchmark.yml` runs on every pull request and
 compares the branch with its base:
 
 1. It makes two environments with the same locked dependencies, which differ in the
-   gwio they hold: the pull request's, and the base branch's. Both run the pull
+   GWIO they hold: the pull request's, and the base branch's. Both run the pull
    request's benchmarks.
 2. It runs `benchmarks/run.sh` on each, in three interleaved rounds on one runner.
    Which of the two goes first alternates, so that a runner that speeds up or slows
@@ -287,7 +287,7 @@ A release is a release published on GitHub.
    repository's Releases page or with the GitHub CLI:
 
 ```bash
-gh release create v0.2.0 --target main --title "gwio 0.2.0" --generate-notes
+gh release create v0.2.0 --target main --title "GWIO 0.2.0" --generate-notes
 ```
 
 The command creates the tag on `main` and lists the merged pull requests as the notes.
