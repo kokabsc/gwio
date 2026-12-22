@@ -12,15 +12,15 @@ package into it:
 ```bash
 git clone https://github.com/kokabsc/gwio.git
 cd gwio
-uv sync
+uv sync --group test
 ```
 
 `uv sync` creates `.venv`, installs gwio in editable mode with the versions pinned in
-`uv.lock`, and adds the `dev` group, which uv includes by default: pytest, ruff, ty
-and prek. Pick the interpreter with `-p`; gwio supports Python 3.11 and newer:
+`uv.lock`, and adds the `dev` group, which uv includes by default (ruff, ty and prek),
+and the `test` group, which is pytest. Pick the interpreter with `-p`; gwio supports Python 3.11 and newer:
 
 ```bash
-uv sync -p 3.11
+uv sync --group test -p 3.11
 ```
 
 Run anything inside the environment with `uv run`:
@@ -39,13 +39,14 @@ They exist in a checkout only and are never installed with the package.
 |---|---|---|
 | `test` | `pytest` | running the test suite |
 | `bench` | `test`, and `pytest-benchmark` | running the benchmarks |
-| `dev` | `test`, `ruff`, `ty` and `prek` | development; `uv sync` includes it by default |
+| `dev` | `ruff`, `ty` and `prek` | development; `uv sync` includes it by default |
 | `docs` | `sphinx`, `myst-parser`, `sphinx-autobuild`, `sphinx-copybutton`, `sphinx-design` and the Read the Docs theme | building this site |
 
 ```bash
 uv sync --no-default-groups              # the runtime dependencies alone
 uv sync --no-default-groups --group test # what CI installs for the tests
 uv sync --group docs                     # dev, and what builds the documentation
+uv sync --group test                     # dev, and what runs the tests
 ```
 
 ## The make targets
@@ -56,7 +57,7 @@ run by hand as well. `make` alone lists the targets.
 | Target | What it does |
 |---|---|
 | `make help` | Lists the targets; the default. |
-| `make install` | `uv sync --locked` with the groups of `GROUP`, which is `dev,docs` unless set, as in `make install GROUP=dev,docs,bench`. |
+| `make install` | `uv sync --locked` with the groups of `GROUP`, which is `dev,docs,test` unless set, as in `make install GROUP=dev,docs,bench`. |
 | `make uninstall` | Removes gwio from the environment. |
 | `make test` | Runs the test suite with pytest. |
 | `make bench` | Adds the `bench` group to the environment and runs the benchmarks. |

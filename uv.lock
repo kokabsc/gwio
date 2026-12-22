@@ -264,7 +264,6 @@ bench = [
 ]
 dev = [
     { name = "prek" },
-    { name = "pytest" },
     { name = "ruff" },
     { name = "ty" },
 ]
@@ -296,7 +295,6 @@ bench = [
 ]
 dev = [
     { name = "prek", specifier = ">=0.2.30" },
-    { name = "pytest", specifier = ">=8.3.0" },
     { name = "ruff", specifier = ">=0.8" },
     { name = "ty", specifier = ">=1.0" },
 ]
